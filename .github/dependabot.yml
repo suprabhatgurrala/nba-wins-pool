@@ -1,0 +1,9 @@
+# Keep the actions used in .github/workflows up to date. Workflows pin major
+# tags (e.g. actions/checkout@v7), so in practice this opens a PR only when an
+# action ships a new major version.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
