@@ -60,6 +60,12 @@ const hasReigningSeason = computed(() =>
 
 const statsEl = ref<HTMLElement>()
 const statsCompact = useCompactTable(statsEl)
+
+// Titles column: one trophy per title up to this many; beyond it, or when the
+// table is compact, a single trophy with a count ("x4").
+const MAX_STACKED_TROPHIES = 3
+const showsStack = (titles: number) => titles > 1 && titles <= MAX_STACKED_TROPHIES
+const titlesLabel = (titles: number) => `${titles} championship${titles === 1 ? '' : 's'}`
 </script>
 
 <template>
@@ -207,11 +213,19 @@ const statsCompact = useCompactTable(statsEl)
               <template #body="{ data }">
                 <span
                   v-if="data.championships > 0"
-                  class="inline-flex items-center font-semibold text-amber-400"
+                  role="img"
+                  :aria-label="titlesLabel(data.championships)"
+                  class="whitespace-nowrap font-semibold text-amber-400"
                 >
-                  <BrandIcon name="trophy" label="Championship" />
-                  <span v-if="data.championships > 1" class="tabular-nums"
-                    >x{{ data.championships }}</span
+                  <span v-if="showsStack(data.championships)" class="compact:hidden"
+                    ><BrandIcon v-for="i in data.championships" :key="i" name="trophy"
+                  /></span>
+                  <span :class="{ 'hidden compact:inline': showsStack(data.championships) }"
+                    ><BrandIcon name="trophy" /><span
+                      v-if="data.championships > 1"
+                      class="tabular-nums"
+                      >x{{ data.championships }}</span
+                    ></span
                   >
                 </span>
                 <span v-else class="tabular-nums text-surface-400">0</span>
