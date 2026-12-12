@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useCompactTable } from '@/composables/useCompactTable'
 import ColumnHeader from '@/components/common/ColumnHeader.vue'
+import BrandIcon from '@/components/common/BrandIcon.vue'
 import { computed, ref } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import Card from 'primevue/card'
@@ -208,7 +209,7 @@ const statsCompact = useCompactTable(statsEl)
                   v-if="data.championships > 0"
                   class="inline-flex items-center font-semibold text-amber-400"
                 >
-                  <span>🏆</span>
+                  <BrandIcon name="trophy" label="Championship" />
                   <span v-if="data.championships > 1" class="tabular-nums"
                     >x{{ data.championships }}</span
                   >
