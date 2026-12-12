@@ -1,14 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="480" viewBox="0 0 400 480">
-  <text x="28" y="60" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="36" transform="rotate(-12 28 60)">🏆</text>
-  <text x="126" y="97" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="36" transform="rotate(9 126 97)">🏀</text>
-  <text x="250" y="48" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="36" transform="rotate(-7 250 48)">🏀</text>
-  <text x="342" y="132" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="36" transform="rotate(14 342 132)">🏆</text>
-  <text x="62" y="210" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="36" transform="rotate(8 62 210)">🏀</text>
-  <text x="188" y="174" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="36" transform="rotate(-14 188 174)">🏆</text>
-  <text x="302" y="246" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="36" transform="rotate(11 302 246)">🏀</text>
-  <text x="31" y="338" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="36" transform="rotate(-9 31 338)">🏀</text>
-  <text x="139" y="300" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="36" transform="rotate(13 139 300)">🏆</text>
-  <text x="244" y="373" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="36" transform="rotate(-8 244 373)">🏀</text>
-  <text x="349" y="423" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="36" transform="rotate(10 349 423)">🏆</text>
-  <text x="90" y="455" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="36" transform="rotate(-10 90 455)">🏆</text>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="400" height="480" viewBox="0 0 400 480">
+  <defs>
+    <symbol id="b" viewBox="8 8 48 48"><defs><radialGradient id="bb8" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#c2410c"/></radialGradient></defs><g transform="translate(32 32) scale(1.000)"><circle r="22" fill="url(#bb8)"/><path d="M-22 0h44M0-22v44M-15-16c8 8 8 24 0 32M15-16c-8 8-8 24 0 32" stroke="#7c2d12" stroke-width="2.2" fill="none"/></g></symbol>
+    <symbol id="t" viewBox="5 5.25 54 54"><g transform="translate(32 39) scale(0.9) translate(-32 -39)"><g transform="translate(2.00 0)"><path d="M12 7H7.5q-3.2 0-3.2 3.2v5q0 9 9 10.3" fill="none" stroke="#d97706" stroke-width="3.56" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="matrix(-1 0 0 1 64 0) translate(2.00 0)"><path d="M12 7H7.5q-3.2 0-3.2 3.2v5q0 9 9 10.3" fill="none" stroke="#d97706" stroke-width="3.56" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M14.00 4h36v15a18.00 20 0 0 1-36 0z" fill="#fbbf24"/><path d="M20.00 8c0 9 2 15 6 19" stroke="#fde68a" stroke-opacity=".7" stroke-width="2.67" fill="none" stroke-linecap="round"/></g><path d="M28.5 38h7l-.7 7.5h-5.6z" fill="#d97706"/><path d="M24 43.5h16q2 0 3 2l1.5 3.5H19.5l1.5-3.5q1-2 3-2z" fill="#fbbf24"/><rect x="15" y="49" width="34" height="8" rx="2.6" fill="#7c3f17"/></symbol>
+  </defs>
+  <use href="#t" xlink:href="#t" x="27" y="27" width="38" height="38" transform="rotate(-12 28 60)"/>
+  <use href="#b" xlink:href="#b" x="125" y="64" width="38" height="38" transform="rotate(9 126 97)"/>
+  <use href="#b" xlink:href="#b" x="249" y="15" width="38" height="38" transform="rotate(-7 250 48)"/>
+  <use href="#t" xlink:href="#t" x="341" y="99" width="38" height="38" transform="rotate(14 342 132)"/>
+  <use href="#b" xlink:href="#b" x="61" y="177" width="38" height="38" transform="rotate(8 62 210)"/>
+  <use href="#t" xlink:href="#t" x="187" y="141" width="38" height="38" transform="rotate(-14 188 174)"/>
+  <use href="#b" xlink:href="#b" x="301" y="213" width="38" height="38" transform="rotate(11 302 246)"/>
+  <use href="#b" xlink:href="#b" x="30" y="305" width="38" height="38" transform="rotate(-9 31 338)"/>
+  <use href="#t" xlink:href="#t" x="138" y="267" width="38" height="38" transform="rotate(13 139 300)"/>
+  <use href="#b" xlink:href="#b" x="243" y="340" width="38" height="38" transform="rotate(-8 244 373)"/>
+  <use href="#t" xlink:href="#t" x="348" y="390" width="38" height="38" transform="rotate(10 349 423)"/>
+  <use href="#t" xlink:href="#t" x="89" y="422" width="38" height="38" transform="rotate(-10 90 455)"/>
 </svg>

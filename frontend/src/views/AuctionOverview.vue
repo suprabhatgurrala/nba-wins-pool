@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
+import BrandIcon from '@/components/common/BrandIcon.vue'
 import { onMounted, onUnmounted, ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
@@ -82,10 +83,11 @@ const closeLotError = ref<string | null>(null)
 
 const titleIndex = ref(0)
 const titleInterval = ref<number>()
+// `branded` titles are framed by the basketball and trophy icons.
 const titleOptions = computed(() => [
-  '⚖️ Auction Draft 💰',
-  `🏀 ${auctionOverview.value?.pool.name} 🏆`,
-  `🏀 ${auctionOverview.value?.season} 🏆`,
+  { text: '⚖️ Auction Draft 💰', branded: false },
+  { text: `${auctionOverview.value?.pool.name}`, branded: true },
+  { text: `${auctionOverview.value?.season}`, branded: true },
 ])
 
 // Auctions API for status updates
@@ -992,7 +994,11 @@ const onSubmitBid = async () => {
     </template>
     <template #center>
       <Transition name="fade" mode="out-in">
-        <p :key="titleIndex">{{ titleOptions[titleIndex] }}</p>
+        <p v-if="titleOptions[titleIndex].branded" :key="titleIndex">
+          <BrandIcon name="basketball" /> {{ titleOptions[titleIndex].text }}
+          <BrandIcon name="trophy" />
+        </p>
+        <p v-else :key="titleIndex">{{ titleOptions[titleIndex].text }}</p>
       </Transition>
     </template>
     <template #right>

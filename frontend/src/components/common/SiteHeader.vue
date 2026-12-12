@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import BrandIcon from '@/components/common/BrandIcon.vue'
 </script>
 
 <template>
@@ -11,7 +12,9 @@ import { RouterLink } from 'vue-router'
       </div>
       <div class="justify-self-center text-center text-xl font-bold">
         <slot name="center">
-          <RouterLink :to="{ name: 'home' }">🏀 NBA Wins Pool 🏆</RouterLink>
+          <RouterLink :to="{ name: 'home' }"
+            ><BrandIcon name="basketball" /> NBA Wins Pool <BrandIcon name="trophy"
+          /></RouterLink>
         </slot>
       </div>
       <div class="flex justify-end">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useCompactTable } from '@/composables/useCompactTable'
 import ColumnHeader from '@/components/common/ColumnHeader.vue'
+import BrandIcon from '@/components/common/BrandIcon.vue'
 import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
 import TeamName from '@/components/common/TeamName.vue'
 import { provideTeamNameGroup } from '@/composables/useFitGroup'
@@ -233,7 +234,11 @@ onMounted(() => {
                 </template>
                 <template v-else>
                   <span v-if="s.rank === 1" class="text-xl leading-none text-amber-400"
-                    >🏆<span v-if="s.rank_tied" class="ml-0.5 font-extrabold">T</span></span
+                    ><BrandIcon name="trophy" label="1st place" /><span
+                      v-if="s.rank_tied"
+                      class="ml-0.5 font-extrabold"
+                      >T</span
+                    ></span
                   >
                   <span v-else-if="s.rank != null" class="text-xl font-extrabold leading-none"
                     >{{ s.rank_tied ? 'T-' : '' }}{{ ordinal(s.rank) }}</span
