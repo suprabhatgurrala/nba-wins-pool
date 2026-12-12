@@ -13,13 +13,13 @@ Body:
 - Put long background (research, alternatives, data) in a <details> block.
 -->
 
-## Why
+## Summary
 
-<!-- 1–3 sentences: the problem or goal. Link the issue if there is one: Closes #123 -->
+<!-- 1–3 sentences: the problem or goal, and the user-visible effect. Link the issue if there is one: Closes #123 -->
 
-## What changed
+## Implementation
 
-<!-- Bullets, user-visible effect first. Name a file or component only when it helps a reviewer find it. -->
+<!-- Bullets: what changed and where. Name a file or component only when it helps a reviewer find it. -->
 
 -
 
