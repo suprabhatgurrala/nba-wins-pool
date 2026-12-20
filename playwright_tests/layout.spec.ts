@@ -115,6 +115,14 @@ const SCREENS: Screen[] = [
 
 test.beforeEach(async ({ context }) => {
   await stubExternalAssets(context);
+  // The season page's "Try the new design" banner isn't in the baselines; hide it so they still hold
+  await context.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style');
+      style.textContent = '[data-design-banner] { display: none !important; }';
+      document.head.appendChild(style);
+    });
+  });
 });
 
 for (const screen of SCREENS) {

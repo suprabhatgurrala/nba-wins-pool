@@ -130,7 +130,7 @@ const pct = (p: number) => `${Math.round(p * 100)}%`
         <p class="truncate text-xs text-surface-400">
           <RouterLink
             v-if="team.owner"
-            :to="{ name: 'pool-participant-history', params: { slug, name: team.owner } }"
+            :to="{ name: 'v2-pool-roster', params: { slug, name: team.owner } }"
             class="relative hover:text-surface-0 hover:underline"
             >{{ team.owner }}</RouterLink
           ><span v-else>—</span>
