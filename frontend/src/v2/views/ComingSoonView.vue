@@ -16,11 +16,6 @@ const classic = computed(() => {
         label: 'Rosters and history on the classic page',
         to: { name: 'pool', params: { slug: slug.value } },
       }
-    case 'v2-pool-stats':
-      return {
-        label: 'Charts on the classic page',
-        to: { name: 'pool-season', params: { slug: slug.value, season: season.value } },
-      }
     default:
       return {
         label: 'Standings on the classic page',
