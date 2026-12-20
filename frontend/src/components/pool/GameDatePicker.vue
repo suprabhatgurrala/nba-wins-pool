@@ -6,6 +6,8 @@ const props = defineProps<{
   scoreboardDate: string | null // YYYY-MM-DD "today" anchor
   gameDates: string[] // all dates in season with games
   disabled?: boolean
+  /** Phones get a tighter trigger without the weekday ("Dec 20"); wider screens are unchanged. */
+  compact?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -179,6 +181,18 @@ const displayLabel = computed(() => {
   return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 })
 
+/** "Sun, " on its own, so compact mode can hide it on phones. */
+const weekdayLabel = computed(() => {
+  const d = props.modelValue || props.scoreboardDate
+  if (!d) return ''
+  return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' }) + ', '
+})
+const dayLabel = computed(() => {
+  const d = props.modelValue || props.scoreboardDate
+  if (!d) return 'Pick date'
+  return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+})
+
 const isOnToday = computed(() => props.modelValue === props.scoreboardDate)
 </script>
 
@@ -188,15 +202,26 @@ const isOnToday = computed(() => props.modelValue === props.scoreboardDate)
     <button
       @click="toggleOpen"
       :disabled="disabled"
-      class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-all duration-150 select-none disabled:opacity-40"
-      :class="
+      class="flex items-center py-1.5 rounded-lg border transition-all duration-150 select-none disabled:opacity-40"
+      :class="[
+        compact ? 'gap-1 px-2 sm:gap-1.5 sm:px-2.5' : 'gap-1.5 px-2.5',
         open
           ? 'bg-surface-700 border-surface-500 text-surface-100'
-          : 'bg-surface-800 border-surface-700 text-surface-300 hover:border-surface-500 hover:text-surface-100'
-      "
+          : 'bg-surface-800 border-surface-700 text-surface-300 hover:border-surface-500 hover:text-surface-100',
+      ]"
     >
-      <i class="pi pi-calendar text-xs opacity-60 hidden sm:block"></i>
-      <span class="text-xs font-medium tabular-nums whitespace-nowrap">{{ displayLabel }}</span>
+      <!-- primeicons display rule beats hidden, so compact mode hides a wrapper -->
+      <span v-if="compact" class="hidden sm:inline-flex"
+        ><i class="pi pi-calendar text-xs opacity-60"></i
+      ></span>
+      <i v-else class="pi pi-calendar text-xs opacity-60 hidden sm:block"></i>
+      <span v-if="!compact" class="text-xs font-medium tabular-nums whitespace-nowrap">{{
+        displayLabel
+      }}</span>
+      <span v-else class="text-xs font-medium tabular-nums whitespace-nowrap"
+        ><span class="hidden sm:inline">{{ weekdayLabel }}</span
+        >{{ dayLabel }}</span
+      >
       <i
         class="pi pi-chevron-down text-[10px] opacity-50 transition-transform duration-150"
         :class="{ 'rotate-180': open }"
