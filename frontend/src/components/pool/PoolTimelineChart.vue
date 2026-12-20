@@ -16,6 +16,7 @@ import {
 import { LineChart } from 'echarts/charts'
 import { SVGRenderer } from 'echarts/renderers'
 import type { WinsRaceMilestone } from '@/types/pool'
+import { LINE_COLORS } from '@/utils/chartColors'
 
 use([
   DataZoomComponent,
@@ -35,19 +36,6 @@ export interface TimelineLine {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
-/** Okabe-Ito reordered, then Tol light cyan, Carbon Blue 50 and Tol light pink (frontend/research/colorblind-chart-palette.md). */
-const LINE_COLORS = [
-  '#56B4E9',
-  '#F0E442',
-  '#D55E00',
-  '#0072B2',
-  '#CC79A7',
-  '#009E73',
-  '#E69F00',
-  '#99DDFF',
-  '#4589ff',
-  '#FFAABB',
-]
 const RANGE_SPANS: Record<TimelineRange, number | null> = {
   '1D': DAY_MS,
   '1W': 7 * DAY_MS,
@@ -70,15 +58,24 @@ const props = withDefaults(
     yMin?: number
     /** Round the top of the y-axis up to a multiple of this. */
     yStep?: number
+    /** Drive the window from outside; the chart's own range buttons are hidden while this is set. */
+    selectedRange?: TimelineRange
   }>(),
-  { hourly: false, yMin: undefined, yStep: undefined, formatAxisValue: undefined },
+  {
+    hourly: false,
+    yMin: undefined,
+    yStep: undefined,
+    formatAxisValue: undefined,
+    selectedRange: undefined,
+  },
 )
 
 const reducedMotion = usePreferredReducedMotion()
 const isPhone = useMediaQuery('(max-width: 650px)')
 
 const initialRange: TimelineRange =
-  isPhone.value && props.ranges.includes(PHONE_DEFAULT_RANGE) ? PHONE_DEFAULT_RANGE : 'ALL'
+  props.selectedRange ??
+  (isPhone.value && props.ranges.includes(PHONE_DEFAULT_RANGE) ? PHONE_DEFAULT_RANGE : 'ALL')
 const range = ref<TimelineRange | null>(initialRange)
 const chart = ref<InstanceType<typeof VChart>>()
 let zoomWindow: { start: number; end: number } | null = null
@@ -333,6 +330,13 @@ const option = computed<EChartsOption>(() => {
 })
 
 watch(
+  () => props.selectedRange,
+  (r) => {
+    if (r) selectRange(r)
+  },
+)
+
+watch(
   () => props.ranges,
   (ranges) => {
     if (range.value && !ranges.includes(range.value)) selectRange('ALL')
@@ -361,7 +365,12 @@ watch(
         <span v-for="i in 3" :key="i" class="h-2.5 w-0.5 rounded-full bg-white/90" />
       </div>
     </div>
-    <div class="flex justify-center gap-1" role="group" aria-label="Time range">
+    <div
+      v-if="!props.selectedRange"
+      class="flex justify-center gap-1"
+      role="group"
+      aria-label="Time range"
+    >
       <Button
         v-for="r in props.ranges"
         :key="r"

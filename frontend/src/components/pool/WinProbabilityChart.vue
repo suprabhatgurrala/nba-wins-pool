@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import PoolTimelineChart, { type TimelineLine } from '@/components/pool/PoolTimelineChart.vue'
+import PoolTimelineChart, {
+  type TimelineLine,
+  type TimelineRange,
+} from '@/components/pool/PoolTimelineChart.vue'
 import type { WinProbabilityHistory } from '@/types/winProbabilityHistory'
 
 const props = defineProps<{
   history: WinProbabilityHistory
+  /** Set to drive the chart's window from outside (see PoolTimelineChart). */
+  range?: TimelineRange
 }>()
 
 const latest = (values: (number | null)[]) => [...values].reverse().find((v) => v != null) ?? -1
@@ -23,6 +28,7 @@ const lines = computed<TimelineLine[]>(() => {
     :lines="lines"
     :milestones="props.history.milestones"
     :ranges="['1D', '1W', '1M', 'ALL']"
+    :selected-range="props.range"
     :format-value="(v) => `${v.toFixed(1)}%`"
     :format-axis-value="(v) => `${Math.round(v)}%`"
     hourly
