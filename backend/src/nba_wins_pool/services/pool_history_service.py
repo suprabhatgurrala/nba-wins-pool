@@ -30,6 +30,23 @@ class PoolHistoryStanding(BaseModel):
     losses: int
 
 
+class ParticipantSeasonTeam(BaseModel):
+    name: str
+    abbreviation: str
+    logo_url: str
+    wins: int
+    losses: int
+    auction_price: Optional[float]
+    projected_wins: Optional[float]
+
+
+class PoolHistorySeasonStanding(PoolHistoryStanding):
+    """A roster's record, rank and teams for the season, as the participant history gives them."""
+
+    rank: Optional[int]
+    teams: List[ParticipantSeasonTeam]
+
+
 class PoolHistorySeason(BaseModel):
     season: SeasonStr
     champions: List[PoolHistoryStanding]
@@ -40,6 +57,8 @@ class PoolHistorySeason(BaseModel):
     """Status of the season's auction, or None if no auction has been created for it."""
     in_progress: bool
     """Whether the season is still being played, so its champion and runner-up are only the current leaders."""
+    standings: List[PoolHistorySeasonStanding] = []
+    """Every roster in the season, best rank first, so one request covers what each participant history gives."""
 
 
 class PoolHistoryParticipant(BaseModel):
@@ -62,16 +81,6 @@ class PoolHistory(BaseModel):
     """Whether average_wins was rescaled because some season had a different number of teams per roster."""
     baseline_team_count: Optional[int]
     """Teams-per-roster that average_wins was normalized to (the most recent completed season's)."""
-
-
-class ParticipantSeasonTeam(BaseModel):
-    name: str
-    abbreviation: str
-    logo_url: str
-    wins: int
-    losses: int
-    auction_price: Optional[float]
-    projected_wins: Optional[float]
 
 
 class ParticipantHistorySeason(BaseModel):
@@ -147,6 +156,19 @@ class PoolHistoryService:
                     runner_up=runner_up,
                     auction_status=auction.status if auction else None,
                     in_progress=not finished,
+                    standings=[
+                        PoolHistorySeasonStanding(
+                            name=roster["name"],
+                            wins=roster["wins"],
+                            losses=roster["losses"],
+                            rank=roster.get("rank"),
+                            teams=self._season_teams(leaderboard, roster["name"]),
+                        )
+                        for roster in sorted(
+                            (r for r in leaderboard["roster"] if r["name"] != UNDRAFTED_ROSTER_NAME),
+                            key=lambda r: (r.get("rank") is None, r.get("rank") or 0, r["name"]),
+                        )
+                    ],
                 )
             )
 
@@ -219,21 +241,6 @@ class PoolHistoryService:
                 > 1
             )
 
-            teams = [
-                ParticipantSeasonTeam(
-                    name=team["team"],
-                    abbreviation=team["abbreviation"],
-                    logo_url=team["logo_url"],
-                    wins=team["wins"],
-                    losses=team["losses"],
-                    auction_price=team.get("auction_price"),
-                    projected_wins=team.get("projected_wins", team.get("expected_wins")),
-                )
-                for team in leaderboard["team"]
-                if team["name"] == name
-            ]
-            teams.sort(key=lambda t: (-t.wins, t.name))
-
             seasons.append(
                 ParticipantHistorySeason(
                     season=pool_season.season,
@@ -242,7 +249,7 @@ class PoolHistoryService:
                     rank=rank,
                     rank_tied=rank_tied,
                     in_progress=not finished,
-                    teams=teams,
+                    teams=self._season_teams(leaderboard, name),
                 )
             )
 
@@ -328,6 +335,25 @@ class PoolHistoryService:
             else:
                 totals[name] += projected
         return {name: total for name, total in totals.items() if name not in missing}
+
+    @staticmethod
+    def _season_teams(leaderboard: dict, name: str) -> List[ParticipantSeasonTeam]:
+        """The roster's teams in the leaderboard, most wins first."""
+        teams = [
+            ParticipantSeasonTeam(
+                name=team["team"],
+                abbreviation=team["abbreviation"],
+                logo_url=team["logo_url"],
+                wins=team["wins"],
+                losses=team["losses"],
+                auction_price=team.get("auction_price"),
+                projected_wins=team.get("projected_wins", team.get("expected_wins")),
+            )
+            for team in leaderboard["team"]
+            if team["name"] == name
+        ]
+        teams.sort(key=lambda t: (-t.wins, t.name))
+        return teams
 
     @staticmethod
     def _participant_blurb(seasons: List[ParticipantHistorySeason]) -> Optional[str]:

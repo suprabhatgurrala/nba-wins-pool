@@ -207,3 +207,24 @@ async def test_blurb_marks_shared_titles_and_finishes(tied_leaderboards):
 
     assert (await service.get_participant_history(POOL_ID, "Alice")).blurb == "1 season · Co-champion in 2024-25"
     assert (await service.get_participant_history(POOL_ID, "Cara")).blurb == "1 season · Best finish: T-3rd"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fixture", ["leaderboards", "tied_leaderboards"])
+async def test_season_standings_match_each_participant_history(fixture, request):
+    boards = request.getfixturevalue(fixture)
+    service = _service(boards, finished_seasons={PAST})
+
+    history = await service.get_pool_history(POOL_ID)
+
+    for season in history.seasons:
+        assert [r.rank for r in season.standings] == sorted(r.rank for r in season.standings)
+    for name in {r["name"] for board in boards.values() for r in board["roster"]}:
+        participant = await service.get_participant_history(POOL_ID, name)
+        from_standings = [
+            (season.season, r.wins, r.losses, r.rank, r.teams)
+            for season in history.seasons
+            for r in season.standings
+            if r.name == name
+        ]
+        assert from_standings == [(s.season, s.wins, s.losses, s.rank, s.teams) for s in participant.seasons]

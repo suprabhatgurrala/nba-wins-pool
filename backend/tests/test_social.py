@@ -2,8 +2,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from nba_wins_pool.main_backend import app
+from nba_wins_pool.models.pool import Pool
 from nba_wins_pool.repositories.pool_repository import get_pool_repository
 from nba_wins_pool.routes.social import _is_crawler
+from nba_wins_pool.services.pool_history_service import PoolHistory, get_pool_history_service
 
 BROWSER = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1"
 
@@ -47,3 +49,28 @@ def test_browser_page_load_skips_the_meta_tag_lookup():
         app.dependency_overrides.clear()
 
     assert response.status_code == 200
+
+
+@pytest.mark.parametrize("path", ["/pools/sg/games", "/pools/sg/games/0022600384", "/pools/sg/stats", "/pools/sg/pool"])
+def test_redesign_addresses_get_the_pool_preview(path):
+    pool = Pool(slug="sg", name="Shot Glass")
+
+    class PoolRepoStub:
+        async def get_by_slug(self, slug):
+            return pool if slug == "sg" else None
+
+    class HistoryStub:
+        async def get_pool_history(self, pool_id):
+            return PoolHistory(seasons=[], participants=[], wins_normalized=False, baseline_team_count=None)
+
+    app.dependency_overrides[get_pool_repository] = PoolRepoStub
+    app.dependency_overrides[get_pool_history_service] = HistoryStub
+    try:
+        crawler = TestClient(app).get(path, headers={"user-agent": "Discordbot/2.0"})
+        browser = TestClient(app).get(path, headers={"user-agent": BROWSER})
+    finally:
+        app.dependency_overrides.clear()
+
+    assert crawler.status_code == 200
+    assert 'property="og:title"' in crawler.text and "Shot Glass" in crawler.text
+    assert browser.status_code == 200

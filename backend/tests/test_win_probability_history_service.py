@@ -26,11 +26,15 @@ def _ms(dt: datetime) -> int:
 
 
 class SimRepoStub:
-    def __init__(self, rows):
+    def __init__(self, rows, wins_rows=()):
         self.rows = rows
+        self.wins_rows = list(wins_rows)
 
     async def get_roster_history(self, season, pool_id):
         return self.rows
+
+    async def get_roster_expected_wins_history(self, season, pool_id):
+        return self.wins_rows
 
 
 class RosterRepoStub:
@@ -43,8 +47,8 @@ class NbaDataStub:
         return MILESTONES
 
 
-def _service(rows) -> WinProbabilityHistoryService:
-    return WinProbabilityHistoryService(SimRepoStub(rows), RosterRepoStub(), NbaDataStub())
+def _service(rows, wins_rows=()) -> WinProbabilityHistoryService:
+    return WinProbabilityHistoryService(SimRepoStub(rows, wins_rows), RosterRepoStub(), NbaDataStub())
 
 
 @pytest.mark.asyncio
@@ -60,10 +64,24 @@ async def test_history_aligns_each_roster_to_the_shared_timestamps():
 
 
 @pytest.mark.asyncio
+async def test_expected_wins_share_the_win_probability_timestamps():
+    rows = [(T1, ALICE, 0.315), (T1, BOB, 0.685), (T2, BOB, 0.6)]
+    # T0 has team projections but no win probabilities (before the draft), so it is left out, as is a roster
+    # that has since been removed
+    t0 = datetime(2026, 10, 20, 3, 0)
+    wins_rows = [(t0, ALICE, 90.0), (T1, ALICE, 101.04), (T1, BOB, 98.96), (T2, BOB, 97.5), (T2, GONE, 50.0)]
+
+    history = await _service(rows, wins_rows).get_history(uuid.uuid4(), "2026-27")
+
+    assert history["timestamps"] == [_ms(T1), _ms(T2)]
+    assert history["expected_wins"] == {str(ALICE): [101.0, None], str(BOB): [99.0, 97.5]}
+
+
+@pytest.mark.asyncio
 async def test_history_is_empty_without_stored_runs():
     history = await _service([]).get_history(uuid.uuid4(), "2024-25")
 
-    assert history == {"rosters": [], "timestamps": [], "series": {}, "milestones": []}
+    assert history == {"rosters": [], "timestamps": [], "series": {}, "expected_wins": {}, "milestones": []}
 
 
 def test_route_returns_the_pools_history():
