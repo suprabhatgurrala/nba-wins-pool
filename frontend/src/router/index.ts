@@ -1,7 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import PoolSeasonOverview from '../views/PoolSeasonOverview.vue'
-import PoolHomeView from '../views/PoolHomeView.vue'
-import ParticipantHistoryView from '../views/ParticipantHistoryView.vue'
 import AuctionOverview from '../views/AuctionOverview.vue'
 import PoolsList from '../views/PoolsList.vue'
 import NotFound from '../views/NotFound.vue'
@@ -9,11 +6,18 @@ import HomeView from '../views/HomeView.vue'
 import DocsIndexView from '../views/DocsIndexView.vue'
 import DocsArticleView from '../views/DocsArticleView.vue'
 import { docsArticles } from '@/docs/registry'
+import { homePoolSlug, readDesign } from '@/v2/utils/prefs'
+import { poolRoutes } from './poolRoutes'
+
+// The pool pages answer the same addresses in both designs; this browser's choice picks which
+const design = readDesign()
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  scrollBehavior(to) {
+  scrollBehavior(to, from) {
     if (to.hash) return { el: to.hash, behavior: 'smooth' }
+    // v2 keeps the page where it is when only the query changes (range, season)
+    if (to.meta.keepScrollOnQuery && to.path === from.path) return false
     return { top: 0 }
   },
   routes: [
@@ -21,6 +25,12 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: HomeView,
+      // Opening the site lands on the home pool, if this browser uses the redesign and has one.
+      // Links to the home page from inside the app (the logo) still reach it.
+      beforeEnter: (_to, from) => {
+        if (design !== 'new' || from.matched.length || !homePoolSlug.value) return true
+        return { name: 'v2-pool-overview', params: { slug: homePoolSlug.value } }
+      },
     },
     {
       path: '/docs',
@@ -39,16 +49,7 @@ const router = createRouter({
         description: article.description,
       },
     })),
-    {
-      path: '/pools/:slug/season/:season',
-      name: 'pool-season',
-      component: PoolSeasonOverview,
-    },
-    {
-      path: '/pools/:slug/participant/:name',
-      name: 'pool-participant-history',
-      component: ParticipantHistoryView,
-    },
+    ...poolRoutes(design),
     {
       path: '/pools',
       name: 'pools',
@@ -58,11 +59,6 @@ const router = createRouter({
       path: '/auctions/:auctionId',
       name: 'auction-overview',
       component: AuctionOverview,
-    },
-    {
-      path: '/pools/:slug',
-      name: 'pool',
-      component: PoolHomeView,
     },
     {
       path: '/404',

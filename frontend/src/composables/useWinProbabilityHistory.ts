@@ -7,12 +7,15 @@ export function useWinProbabilityHistory() {
   const loading = ref(false)
   let loadedFor: string | null = null
 
-  /** Fetch a pool season's win probability history; repeat calls for the loaded season do nothing. */
-  async function fetchHistory(slug: string, season: string) {
+  /**
+   * Fetch a pool season's win probability history; repeat calls for the loaded season do nothing,
+   * unless `refresh` is set, which refetches it while keeping the loaded history on screen.
+   */
+  async function fetchHistory(slug: string, season: string, { refresh = false } = {}) {
     const key = `${slug}/${season}`
-    if (loadedFor === key) return
+    if (loadedFor === key && !refresh) return
+    if (loadedFor !== key) history.value = null
     loadedFor = key
-    history.value = null
     loading.value = true
     error.value = null
     try {

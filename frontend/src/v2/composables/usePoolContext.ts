@@ -1,0 +1,165 @@
+/**
+ * The pool shell loads the season once and shares it with every tab through provide/inject.
+ * Season and range live in the URL (`?season=`, `?range=`), so links reproduce the view.
+ */
+import { computed, inject, onUnmounted, provide, ref, watch, type InjectionKey } from 'vue'
+import { useDocumentVisibility } from '@vueuse/core'
+import { useRoute, useRouter } from 'vue-router'
+import { useSeasonLive, useSeasonPage } from '@/composables/useSeasonPage'
+import { useLeaderboard } from '@/composables/useLeaderboard'
+import { useWinsRaceData } from '@/composables/useWinsRaceData'
+import { useTodayGames } from '@/composables/useTodayGames'
+import { useWinProbabilityHistory } from '@/composables/useWinProbabilityHistory'
+import { getCurrentSeason } from '@/utils/season'
+import { DEFAULT_RANGE, parseRange, type Range } from '@/v2/utils/range'
+
+/** How often to refresh standings and scores while a game is live and the tab is visible. */
+const LIVE_REFRESH_MS = 60_000
+/** The simulation runs hourly, so Win % history older than this is refetched when the tab is shown again. */
+const WIN_PROBABILITY_MAX_AGE_MS = 60 * 60 * 1000
+
+export function createPoolContext() {
+  const route = useRoute()
+  const router = useRouter()
+
+  const slug = computed(() => String(route.params.slug ?? ''))
+  const currentSeason = getCurrentSeason()
+  const season = computed(() => (route.query.season as string) || currentSeason)
+  const isCurrentSeason = computed(() => season.value === currentSeason)
+  /** A past season is over, so its views look back over all of it; the current one starts at 1D. */
+  const defaultRange = computed<Range>(() => (isCurrentSeason.value ? DEFAULT_RANGE : 'all'))
+  const range = computed<Range>(() => parseRange(route.query.range, defaultRange.value))
+
+  /** Change query state without adding history entries; defaults are dropped to keep links short. */
+  function setQuery(changes: { season?: string; range?: Range }) {
+    const query = { ...route.query }
+    if (changes.season !== undefined) {
+      if (changes.season === currentSeason) delete query.season
+      else query.season = changes.season
+    }
+    if (changes.range !== undefined) {
+      if (changes.range === defaultRange.value) delete query.range
+      else query.range = changes.range
+    }
+    router.replace({ query })
+  }
+
+  const { page, error: pageError, loading: pageLoading, fetchSeasonPage } = useSeasonPage()
+  const { error: liveError, loading: liveLoading, fetchSeasonLive } = useSeasonLive()
+  const leaderboard = useLeaderboard()
+  const { winsRaceData, setWinsRaceData } = useWinsRaceData()
+  const todayGames = useTodayGames()
+  const winProbability = useWinProbabilityHistory()
+
+  const liveLoaded = ref(false)
+  async function loadLive(sl: string, s: string) {
+    const data = await fetchSeasonLive(sl, s)
+    if (!data || slug.value !== sl || season.value !== s) return
+    leaderboard.setLeaderboard(data.leaderboard)
+    setWinsRaceData(data.wins_race)
+    todayGames.setTodayGames(data.today_games)
+    liveLoaded.value = true
+  }
+
+  watch(
+    [slug, season],
+    ([sl, s]) => {
+      if (!sl) return
+      liveLoaded.value = false
+      fetchSeasonPage(sl, s)
+      loadLive(sl, s)
+    },
+    { immediate: true },
+  )
+
+  /**
+   * Win % history is the largest response and only some tabs chart it, so it loads while one of them
+   * is open (see useWinProbability). A new simulation runs hourly, so history over an hour old is
+   * refetched when such a tab opens or the browser tab is shown again; nothing polls in the background.
+   */
+  const winProbabilityUsers = ref(0)
+  let winProbabilityFor = ''
+  let winProbabilityAt = 0
+  function loadWinProbability() {
+    if (!slug.value || !winProbabilityUsers.value || document.visibilityState !== 'visible') return
+    const key = `${slug.value}/${season.value}`
+    const fresh = Date.now() - winProbabilityAt < WIN_PROBABILITY_MAX_AGE_MS
+    if (key === winProbabilityFor && fresh) return
+    const refresh = key === winProbabilityFor
+    winProbabilityFor = key
+    winProbabilityAt = Date.now()
+    winProbability.fetchHistory(slug.value, season.value, { refresh })
+  }
+  watch([slug, season, winProbabilityUsers, useDocumentVisibility()], loadWinProbability, {
+    immediate: true,
+  })
+
+  /** Reload the season page and standings, after an edit from the menu. */
+  async function reload() {
+    if (!slug.value) return
+    await Promise.all([
+      fetchSeasonPage(slug.value, season.value),
+      loadLive(slug.value, season.value),
+    ])
+  }
+
+  const hasLiveGame = computed(() => !!todayGames.games.value?.some((g) => g.status === 2))
+  const timer = setInterval(() => {
+    if (document.visibilityState === 'visible' && hasLiveGame.value && slug.value) {
+      loadLive(slug.value, season.value)
+    }
+  }, LIVE_REFRESH_MS)
+  onUnmounted(() => clearInterval(timer))
+
+  const activeAuction = computed(
+    () =>
+      page.value?.auctions.find((a) => a.season === season.value && a.status === 'active') ?? null,
+  )
+
+  return {
+    slug,
+    season,
+    currentSeason,
+    isCurrentSeason,
+    defaultRange,
+    range,
+    setQuery,
+    page,
+    pageError,
+    pageLoading,
+    liveError,
+    liveLoading,
+    liveLoaded,
+    leaderboard,
+    winsRaceData,
+    todayGames,
+    winProbability,
+    activeAuction,
+    reload,
+    winProbabilityUsers,
+  }
+}
+
+export type PoolContext = ReturnType<typeof createPoolContext>
+
+const KEY: InjectionKey<PoolContext> = Symbol('v2-pool')
+
+export function providePoolContext(): PoolContext {
+  const ctx = createPoolContext()
+  provide(KEY, ctx)
+  return ctx
+}
+
+export function usePoolContext(): PoolContext {
+  const ctx = inject(KEY)
+  if (!ctx) throw new Error('usePoolContext must be used inside the v2 pool shell')
+  return ctx
+}
+
+/** The pool's Win % history, loaded while the calling tab is open. */
+export function useWinProbability() {
+  const { winProbability, winProbabilityUsers } = usePoolContext()
+  winProbabilityUsers.value++
+  onUnmounted(() => winProbabilityUsers.value--)
+  return winProbability
+}
