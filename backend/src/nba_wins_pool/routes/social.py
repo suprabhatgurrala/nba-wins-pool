@@ -92,6 +92,31 @@ async def pool_page(
     return HTMLResponse(injected)
 
 
+@router.get("/pools/{slug}/games", response_class=HTMLResponse)
+@router.get("/pools/{slug}/stats", response_class=HTMLResponse)
+@router.get("/pools/{slug}/pool", response_class=HTMLResponse)
+async def pool_tab_page(
+    slug: str,
+    request: Request,
+    pool_repo: PoolRepository = Depends(get_pool_repository),
+    pool_history_service: PoolHistoryService = Depends(get_pool_history_service),
+) -> HTMLResponse:
+    """The redesign's pool tabs, previewed like the pool's page."""
+    return await pool_page(slug, request, pool_repo, pool_history_service)
+
+
+@router.get("/pools/{slug}/games/{game_id}", response_class=HTMLResponse)
+async def pool_game_page(
+    slug: str,
+    game_id: str,
+    request: Request,
+    pool_repo: PoolRepository = Depends(get_pool_repository),
+    pool_history_service: PoolHistoryService = Depends(get_pool_history_service),
+) -> HTMLResponse:
+    """A game's page in the redesign, previewed like the pool's page."""
+    return await pool_page(slug, request, pool_repo, pool_history_service)
+
+
 @router.get("/pools/{slug}/season/{season}", response_class=HTMLResponse)
 async def pool_page_for_season(
     slug: str,

@@ -26,7 +26,7 @@ class WinProbabilityHistoryService:
         self.nba_data_service = nba_data_service
 
     async def get_history(self, pool_id: UUID, season: SeasonStr) -> dict[str, Any]:
-        """Each roster's pool win probability (percent) at every stored simulation run of the season."""
+        """Each roster's pool win probability (percent) and expected wins at every stored simulation run of the season."""
         return await result_cache.get(
             ("win_probability_history", pool_id, season), lambda: self._compute(pool_id, season), current=False
         )
@@ -49,9 +49,25 @@ class WinProbabilityHistoryService:
             values = series.setdefault(str(roster_id), [None] * len(timestamps))
             values[index[simulated_at]] = round(win_pct * 100, 1)
 
+        # Expected wins (the leaderboard's Sim) at the same runs; a run without win probabilities is left out
+        expected_wins: dict[str, list[float | None]] = {}
+        for simulated_at, roster_id, wins in await self.simulation_results_repository.get_roster_expected_wins_history(
+            season, pool_id
+        ):
+            if roster_id not in names or simulated_at not in index:
+                continue
+            values = expected_wins.setdefault(str(roster_id), [None] * len(timestamps))
+            values[index[simulated_at]] = round(wins, 1)
+
         rosters = sorted(({"id": rid, "name": names[UUID(rid)]} for rid in series), key=lambda r: r["name"])
         milestones = await self.nba_data_service.get_season_milestones(season) if timestamps else []
-        return {"rosters": rosters, "timestamps": timestamps, "series": series, "milestones": milestones}
+        return {
+            "rosters": rosters,
+            "timestamps": timestamps,
+            "series": series,
+            "expected_wins": expected_wins,
+            "milestones": milestones,
+        }
 
 
 def get_win_probability_history_service(

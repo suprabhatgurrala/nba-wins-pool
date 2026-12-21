@@ -4,9 +4,11 @@ from typing import List
 
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import func, select
 
 from nba_wins_pool.db.core import get_db_session
+from nba_wins_pool.models.roster import Roster
+from nba_wins_pool.models.roster_slot import RosterSlot
 from nba_wins_pool.models.simulation_results import SimulationRosterResult, SimulationRun, SimulationTeamResult
 
 
@@ -54,6 +56,24 @@ class SimulationResultsRepository:
             select(SimulationRun.simulated_at, SimulationRosterResult.roster_id, SimulationRosterResult.win_pct)
             .join(SimulationRun, SimulationRun.id == SimulationRosterResult.run_id)
             .where(SimulationRun.season == season, SimulationRosterResult.pool_id == pool_id)
+            .order_by(SimulationRun.simulated_at)
+        )
+        return [tuple(row) for row in (await self.session.execute(stmt)).all()]
+
+    async def get_roster_expected_wins_history(
+        self, season: str, pool_id: uuid.UUID
+    ) -> List[tuple[datetime, uuid.UUID, float]]:
+        """Return (simulated_at, roster_id, expected_wins) for every stored run of the season, oldest first.
+
+        A roster's expected wins at a run is the sum of its teams' projected wins, as the leaderboard's Sim is.
+        """
+        stmt = (
+            select(SimulationRun.simulated_at, RosterSlot.roster_id, func.sum(SimulationTeamResult.projected_wins))
+            .join(SimulationRun, SimulationRun.id == SimulationTeamResult.run_id)
+            .join(RosterSlot, RosterSlot.team_id == SimulationTeamResult.team_id)
+            .join(Roster, Roster.id == RosterSlot.roster_id)
+            .where(SimulationRun.season == season, Roster.pool_id == pool_id, Roster.season == season)
+            .group_by(SimulationRun.simulated_at, RosterSlot.roster_id)
             .order_by(SimulationRun.simulated_at)
         )
         return [tuple(row) for row in (await self.session.execute(stmt)).all()]
