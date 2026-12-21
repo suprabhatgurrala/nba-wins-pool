@@ -1028,6 +1028,8 @@ async def test_get_auction_overview_compiles_lots_participants_and_current_lot(f
 
     overview = await service.get_auction_overview(auction.id)
     assert overview.id == auction.id
+    # The pool's slug, so the page can link back to the pool's address
+    assert (overview.pool.id, overview.pool.name, overview.pool.slug) == (pool.id, pool.name, pool.slug)
     assert len(overview.lots) == 2
     # Participant p1 should have one lot won
     p1_overview = next(p for p in overview.participants if p.id == p1.id)

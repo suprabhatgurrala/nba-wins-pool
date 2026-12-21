@@ -983,10 +983,12 @@ const onSubmitBid = async () => {
         icon="pi pi-arrow-left"
         variant="outlined"
         severity="secondary"
+        :disabled="!auctionOverview"
         @click="
+          auctionOverview &&
           router.push({
             name: 'pool-season',
-            params: { slug: auctionOverview?.pool.id, season: auctionOverview?.season },
+            params: { slug: auctionOverview.pool.slug, season: auctionOverview.season },
           })
         "
         aria-label="Back to pool"

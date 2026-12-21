@@ -93,6 +93,7 @@ export type AuctionOvervieTeam = {
 export type AuctionOverviewPool = {
   id: string
   name: string
+  slug: string
 }
 
 export type AuctionOverviewLot = {

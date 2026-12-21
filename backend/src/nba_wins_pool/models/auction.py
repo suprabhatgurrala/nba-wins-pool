@@ -63,6 +63,7 @@ class AuctionUpdate(SQLModel):
 class AuctionOverviewPool(SQLModel):
     id: uuid.UUID
     name: str
+    slug: str
 
 
 class AuctionOverviewBid(SQLModel):

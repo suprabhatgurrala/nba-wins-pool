@@ -326,7 +326,7 @@ class FakeAuctionDraftService:
         participants: List[AuctionOverviewParticipant] = []
         return AuctionOverview(
             id=auction.id,
-            pool=AuctionOverviewPool(id=pool.id, name=pool.name),
+            pool=AuctionOverviewPool(id=pool.id, name=pool.name, slug=pool.slug),
             season=auction.season,
             status=auction.status,
             lots=lots,
