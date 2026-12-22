@@ -1,17 +1,26 @@
 <script setup lang="ts">
 /**
  * The pool's Menu drawer, as grouped rows: the rules (open to start), the season's auction, managing
- * the pool (edit, rosters, a new season) and this browser's site settings. Share is in the header,
+ * the pool (edit, rosters, a new season) and this browser's site settings. The Stats tab adds its
+ * chart settings. Share is in the header,
  * seasons are in the season picker and rosters are on the leaderboard, so they aren't here.
  */
-import { autoPinRosters, resetSettings, switchDesign } from '@/v2/utils/prefs'
+import {
+  autoPinRosters,
+  extraCharts,
+  phoneChartLabels,
+  resetSettings,
+  switchDesign,
+} from '@/v2/utils/prefs'
+import { useMediaQuery } from '@vueuse/core'
 import { useConfirm } from 'primevue/useconfirm'
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Dialog from 'primevue/dialog'
 import Drawer from 'primevue/drawer'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
+import ToggleSwitch from 'primevue/toggleswitch'
 import PoolForm from '@/components/pool/PoolForm.vue'
 import AuctionForm from '@/components/pool/AuctionForm.vue'
 import ManageRostersDialog from '@/components/pool/ManageRostersDialog.vue'
@@ -30,7 +39,11 @@ import MenuRow from './MenuRow.vue'
 
 const visible = defineModel<boolean>('visible', { required: true })
 
+const route = useRoute()
 const router = useRouter()
+/** The chart settings show only where they apply: the Stats tab, and the labels one only on phones. */
+const onStats = computed(() => route.name === 'v2-pool-stats')
+const isPhone = useMediaQuery('(max-width: 639px)')
 const confirm = useConfirm()
 
 function confirmReset() {
@@ -284,6 +297,22 @@ async function openRosters() {
         >
           {{ rules || 'No rules yet.' }}
         </p>
+      </MenuGroup>
+
+      <MenuGroup v-if="onStats" label="Charts" note="(this browser only)">
+        <MenuRow v-if="isPhone" as="div" icon="pi pi-tag" title="Line labels">
+          <template #title><label for="chart-labels">Line labels</label></template>
+          <ToggleSwitch v-model="phoneChartLabels" input-id="chart-labels" class="shrink-0" />
+        </MenuRow>
+        <MenuRow
+          as="div"
+          icon="pi pi-chart-line"
+          title="Extra charts"
+          sub="Win % area and last place"
+        >
+          <template #title><label for="extra-charts">Extra charts</label></template>
+          <ToggleSwitch v-model="extraCharts" input-id="extra-charts" class="shrink-0" />
+        </MenuRow>
       </MenuGroup>
 
       <MenuGroup :label="`${season} auction`">

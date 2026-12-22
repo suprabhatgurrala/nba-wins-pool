@@ -30,6 +30,10 @@ export const homePoolSlug = useLocalStorage<string | null>(`${KEY}.homePool`, nu
 const SETTINGS = {
   /** The leaderboard shows the changes on Sim and Win % (its +/- button). */
   showChanges: false,
+  /** Charts name their lines on phones too, as they do on wider screens. */
+  phoneChartLabels: false,
+  /** The Stats charts also offer Win Probability's area view and the Wins Race's last place view. */
+  extraCharts: false,
   /** The new design has told this browser, once, that it can switch back from the menu. */
   seenDesignTip: false,
   /** The classic season page's "Try the new design" banner was closed. */
@@ -49,6 +53,8 @@ export function setting<K extends keyof Settings>(key: K): WritableComputedRef<S
 }
 
 export const showChanges = setting('showChanges')
+export const phoneChartLabels = setting('phoneChartLabels')
+export const extraCharts = setting('extraCharts')
 
 /**
  * Pinned game cards: they sort to the front of the games strip. Pins belong to a pool, since its

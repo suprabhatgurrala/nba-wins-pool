@@ -18,6 +18,7 @@ import {
 import { LineChart } from 'echarts/charts'
 import { LabelLayout } from 'echarts/features'
 import { SVGRenderer } from 'echarts/renderers'
+import { phoneChartLabels } from '@/v2/utils/prefs'
 
 use([
   DataZoomComponent,
@@ -55,7 +56,7 @@ const props = withDefaults(
     zeroLine?: boolean
     /**
      * Name each line at its right end, with this text after the name. Phones leave the names out, so
-     * the lines get the full width.
+     * the lines get the full width, unless the menu's setting turns them on.
      */
     endLabel?: (v: number) => string
     /** Dates to mark with a dashed vertical line. */
@@ -77,6 +78,7 @@ const props = withDefaults(
 const MUTED = '#3f3f46'
 const reducedMotion = usePreferredReducedMotion()
 const isPhone = useMediaQuery('(max-width: 639px)')
+const showEndLabels = computed(() => !!props.endLabel && (!isPhone.value || phoneChartLabels.value))
 const chart = ref<InstanceType<typeof VChart>>()
 
 /**
@@ -169,7 +171,7 @@ const option = computed<EChartsOption>(() => {
         }),
       ...(props.endLabel && {
         endLabel: {
-          show: !isPhone.value,
+          show: showEndLabels.value,
           distance: 6,
           formatter: (p: any) => `{dot|●} {name|${l.name}} {value|${props.endLabel!(p.value[1])}}`,
           rich: {
@@ -207,7 +209,7 @@ const option = computed<EChartsOption>(() => {
     series,
     grid: {
       left: 4,
-      right: props.endLabel && !isPhone.value ? 92 : 8,
+      right: showEndLabels.value ? 92 : 8,
       top: props.milestones?.length ? 22 : 12,
       bottom: 44,
       containLabel: true,

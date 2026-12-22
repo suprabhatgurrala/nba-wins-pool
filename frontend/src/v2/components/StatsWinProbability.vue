@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Win Probability for the Stats tab: a pie (now, with the change over the range), stacked area and
- * lines (both over the range). Roster chips beside the pie and under the plots highlight a roster
+ * Win Probability for the Stats tab: a pie (now, with the change over the range) and lines (over the
+ * range), plus a stacked area when the menu's "Extra charts" is on. Roster chips beside the pie and under the plots highlight a roster
  * across all three. It opens on the pie, and the card takes the height of the view shown.
  */
 import { computed, ref } from 'vue'
@@ -19,6 +19,7 @@ import {
 import { rankedRosters } from '@/v2/utils/insights'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
 import { AREA, LINES, PIE } from '@/v2/utils/icons'
+import { extraCharts } from '@/v2/utils/prefs'
 import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
@@ -40,7 +41,13 @@ const VIEWS: { value: View; label: string; icon: string }[] = [
   { value: 'area', label: 'Area', icon: AREA },
   { value: 'lines', label: 'Lines', icon: LINES },
 ]
-const view = ref<View>('pie')
+const views = computed(() => VIEWS.filter((v) => v.value !== 'area' || extraCharts.value))
+const picked = ref<View>('pie')
+/** Turning the extra charts off while on the area goes back to the pie. */
+const view = computed<View>({
+  get: () => (views.value.some((v) => v.value === picked.value) ? picked.value : 'pie'),
+  set: (v) => (picked.value = v),
+})
 const range = useChartRange()
 const highlighted = ref(new Set<string>())
 
@@ -167,7 +174,7 @@ const chips = computed(() =>
       </template>
       <div class="flex shrink-0 items-center gap-1.5">
         <template v-if="hasSeries">
-          <SegmentedControl v-model="view" :options="VIEWS" aria-label="Chart view" />
+          <SegmentedControl v-model="view" :options="views" aria-label="Chart view" />
           <RangePicker v-model="range" :options="CHART_RANGES" />
         </template>
       </div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Wins Race: how far each roster is from .500 or from last place, day by day, or its total wins. Undrafted is left out.
+ * Wins Race: how far each roster is from .500, day by day, or its total wins, plus how far it is from
+ * last place when the menu's "Extra charts" is on. Undrafted is left out.
  */
 import { computed, h, ref, type Component } from 'vue'
 import type { RosterRow } from '@/types/leaderboard'
@@ -8,6 +9,7 @@ import { CHART_RANGES, rangeSpan } from '@/v2/utils/range'
 import { rankedRosters } from '@/v2/utils/insights'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
 import { LINE_OVER_FLOOR, LINES } from '@/v2/utils/icons'
+import { extraCharts } from '@/v2/utils/prefs'
 import CardHeader from './CardHeader.vue'
 import ChangesIcon from './ChangesIcon.vue'
 import RangePicker from './RangePicker.vue'
@@ -36,12 +38,15 @@ const PlusMinusIcon = () => h(ChangesIcon, { signs: true })
 const hasLosses = computed(() => props.data?.data.some((d) => d.losses != null) ?? false)
 const views = computed<{ value: View; label: string; icon: string | Component }[]>(() => [
   ...(hasLosses.value ? [{ value: 'even' as const, label: '.500', icon: PlusMinusIcon }] : []),
-  { value: 'last', label: 'Last place', icon: LINE_OVER_FLOOR },
+  ...(extraCharts.value
+    ? [{ value: 'last' as const, label: 'Last place', icon: LINE_OVER_FLOOR }]
+    : []),
   { value: 'total', label: 'Total wins', icon: LINES },
 ])
 const picked = ref<View>('even')
 const view = computed<View>({
-  get: () => (picked.value === 'even' && !hasLosses.value ? 'last' : picked.value),
+  get: () =>
+    views.value.some((v) => v.value === picked.value) ? picked.value : views.value[0]!.value,
   set: (v) => (picked.value = v),
 })
 
@@ -128,7 +133,12 @@ const chips = computed(() =>
   <div class="flex flex-col">
     <CardHeader icon="pi pi-chart-line" title="Wins Race" wrap class="px-4 pt-3">
       <div class="flex shrink-0 items-center gap-1.5">
-        <SegmentedControl v-model="view" :options="views" aria-label="Wins Race view" />
+        <SegmentedControl
+          v-if="views.length > 1"
+          v-model="view"
+          :options="views"
+          aria-label="Wins Race view"
+        />
         <RangePicker v-model="range" :options="CHART_RANGES" />
       </div>
     </CardHeader>
