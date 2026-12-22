@@ -1,5 +1,4 @@
 import type { WinProbabilityHistory } from '@/types/winProbabilityHistory'
-import type { TimelineRange } from '@/components/pool/PoolTimelineChart.vue'
 
 /** The window the leaderboard's diffs and the charts look back over. */
 export type Range = '1d' | '7d' | '30d' | 'all'
@@ -29,14 +28,6 @@ export function parseRange(value: unknown, fallback: Range = DEFAULT_RANGE): Ran
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const RANGE_DAYS: Record<Exclude<Range, 'all'>, number> = { '1d': 1, '7d': 7, '30d': 30 }
-
-/** The classic Wins Race chart's window for each range; it has one point a day, so 1D shows a week. */
-export const WINS_RACE_CHART_RANGE: Record<Range, TimelineRange> = {
-  '1d': '1W',
-  '7d': '1W',
-  '30d': '1M',
-  all: 'ALL',
-}
 
 /**
  * Each roster's change in win probability (percentage points), or in expected wins with `which`, over

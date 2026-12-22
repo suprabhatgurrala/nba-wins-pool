@@ -1,26 +1,19 @@
 <script setup lang="ts">
 import { cardClass, cardPt } from '@/v2/utils/ui'
-/** v2 Overview: today's games, the leaderboard, and the Wins Race and Win Probability charts. */
+/** v2 Overview: today's games, the leaderboard and the Win Probability chart. */
 import type { TodayGame } from '@/types/leaderboard'
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Card from 'primevue/card'
 import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
 import TimeAgo from '@/components/common/TimeAgo.vue'
-import WinsRaceChart from '@/components/pool/WinsRaceChart.vue'
 import GamesStrip from '@/v2/components/GamesStrip.vue'
 import OverviewLeaderboard from '@/v2/components/OverviewLeaderboard.vue'
 import RangePicker from '@/v2/components/RangePicker.vue'
 import WinProbabilityCard from '@/v2/components/WinProbabilityCard.vue'
 import { usePoolContext, useWinProbability } from '@/v2/composables/usePoolContext'
 import { showChanges, switchDesign } from '@/v2/utils/prefs'
-import {
-  CHART_RANGES,
-  DEFAULT_CHART_RANGE,
-  WINS_RACE_CHART_RANGE,
-  winProbabilityDeltas,
-  type Range,
-} from '@/v2/utils/range'
+import { DEFAULT_CHART_RANGE, winProbabilityDeltas, type Range } from '@/v2/utils/range'
 
 const {
   slug,
@@ -31,7 +24,6 @@ const {
   liveError,
   liveLoaded,
   leaderboard,
-  winsRaceData,
   todayGames,
 } = usePoolContext()
 const winProbability = useWinProbability()
@@ -51,12 +43,8 @@ const selectedRange = computed<Range>({
   set: (r) => setQuery({ range: r }),
 })
 
-/** Wins Race is off the Overview for now; flip this to bring the card back. */
-const SHOW_WINS_RACE = false
-/** The charts start on All for a finished season, 30D otherwise. */
+/** The chart starts on All for a finished season, 30D otherwise. */
 const chartRange = computed<Range>(() => (isCurrentSeason.value ? DEFAULT_CHART_RANGE : 'all'))
-const winsRaceRange = ref<Range>(chartRange.value)
-watch(chartRange, (r) => (winsRaceRange.value = r))
 
 /** Seasons from before the simulator have no runs: leave the card out rather than show it empty. */
 const showWinProb = computed(
@@ -209,47 +197,19 @@ onUnmounted(() => clearInterval(tick))
         </template>
       </Card>
 
-      <!-- Charts: side by side when there's room. Each keeps its own range. -->
-      <div
-        v-if="roster?.length && (SHOW_WINS_RACE || showWinProb)"
-        class="grid gap-4"
-        :class="{ 'lg:grid-cols-2': SHOW_WINS_RACE }"
-      >
-        <!-- Hidden for now; kept until the Overview no longer needs it -->
-        <Card v-if="SHOW_WINS_RACE" :class="cardClass" :pt="cardPt">
-          <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <i class="pi pi-chart-line text-surface-400"></i>
-                <p class="text-sm font-semibold">Wins Race</p>
-              </div>
-              <RangePicker v-model="winsRaceRange" :options="CHART_RANGES" />
-            </div>
-          </template>
-          <template #content>
-            <div v-if="winsRaceData" class="p-4">
-              <WinsRaceChart
-                :wins-race-data="winsRaceData"
-                :range="WINS_RACE_CHART_RANGE[winsRaceRange]"
-              />
-            </div>
-            <p v-else class="p-4 text-sm text-surface-400">No data available</p>
-          </template>
-        </Card>
-
-        <Card v-if="showWinProb" :class="cardClass" :pt="{ body: 'p-0' }">
-          <template #content>
-            <WinProbabilityCard
-              :history="winProbHistory"
-              :roster="roster"
-              :loading="winProbLoading"
-              :error="winProbError"
-              :default-range="chartRange"
-              :finished="!isCurrentSeason"
-            />
-          </template>
-        </Card>
-      </div>
+      <!-- Win Probability; the Wins Race is on the Stats tab -->
+      <Card v-if="roster?.length && showWinProb" :class="cardClass" :pt="{ body: 'p-0' }">
+        <template #content>
+          <WinProbabilityCard
+            :history="winProbHistory"
+            :roster="roster"
+            :loading="winProbLoading"
+            :error="winProbError"
+            :default-range="chartRange"
+            :finished="!isCurrentSeason"
+          />
+        </template>
+      </Card>
     </template>
   </AdaptiveWidth>
 </template>

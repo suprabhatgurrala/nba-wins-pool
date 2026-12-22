@@ -58,24 +58,15 @@ const props = withDefaults(
     yMin?: number
     /** Round the top of the y-axis up to a multiple of this. */
     yStep?: number
-    /** Drive the window from outside; the chart's own range buttons are hidden while this is set. */
-    selectedRange?: TimelineRange
   }>(),
-  {
-    hourly: false,
-    yMin: undefined,
-    yStep: undefined,
-    formatAxisValue: undefined,
-    selectedRange: undefined,
-  },
+  { hourly: false, yMin: undefined, yStep: undefined, formatAxisValue: undefined },
 )
 
 const reducedMotion = usePreferredReducedMotion()
 const isPhone = useMediaQuery('(max-width: 650px)')
 
 const initialRange: TimelineRange =
-  props.selectedRange ??
-  (isPhone.value && props.ranges.includes(PHONE_DEFAULT_RANGE) ? PHONE_DEFAULT_RANGE : 'ALL')
+  isPhone.value && props.ranges.includes(PHONE_DEFAULT_RANGE) ? PHONE_DEFAULT_RANGE : 'ALL'
 const range = ref<TimelineRange | null>(initialRange)
 const chart = ref<InstanceType<typeof VChart>>()
 let zoomWindow: { start: number; end: number } | null = null
@@ -330,13 +321,6 @@ const option = computed<EChartsOption>(() => {
 })
 
 watch(
-  () => props.selectedRange,
-  (r) => {
-    if (r) selectRange(r)
-  },
-)
-
-watch(
   () => props.ranges,
   (ranges) => {
     if (range.value && !ranges.includes(range.value)) selectRange('ALL')
@@ -365,12 +349,7 @@ watch(
         <span v-for="i in 3" :key="i" class="h-2.5 w-0.5 rounded-full bg-white/90" />
       </div>
     </div>
-    <div
-      v-if="!props.selectedRange"
-      class="flex justify-center gap-1"
-      role="group"
-      aria-label="Time range"
-    >
+    <div class="flex justify-center gap-1" role="group" aria-label="Time range">
       <Button
         v-for="r in props.ranges"
         :key="r"

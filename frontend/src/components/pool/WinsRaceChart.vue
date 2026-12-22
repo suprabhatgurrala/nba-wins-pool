@@ -1,15 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import PoolTimelineChart, {
-  type TimelineLine,
-  type TimelineRange,
-} from '@/components/pool/PoolTimelineChart.vue'
+import PoolTimelineChart, { type TimelineLine } from '@/components/pool/PoolTimelineChart.vue'
 import type { WinsRaceData } from '@/types/winsRace'
 
 const props = defineProps<{
   winsRaceData: WinsRaceData | null
-  /** Set to drive the chart's window from outside (see PoolTimelineChart). */
-  range?: TimelineRange
 }>()
 
 const lines = computed<TimelineLine[]>(() => {
@@ -29,7 +24,6 @@ const lines = computed<TimelineLine[]>(() => {
     :lines="lines"
     :milestones="props.winsRaceData.metadata?.milestones ?? []"
     :ranges="['1W', '1M', 'ALL']"
-    :selected-range="props.range"
     :format-value="(v) => String(v)"
   />
   <p
