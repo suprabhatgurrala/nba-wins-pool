@@ -16,6 +16,7 @@ import {
 import { LineChart } from 'echarts/charts'
 import { SVGRenderer } from 'echarts/renderers'
 import type { WinsRaceMilestone } from '@/types/pool'
+import { LINE_COLORS } from '@/utils/chartColors'
 
 use([
   DataZoomComponent,
@@ -35,19 +36,6 @@ export interface TimelineLine {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
-/** Okabe-Ito reordered, then Tol light cyan, Carbon Blue 50 and Tol light pink (frontend/research/colorblind-chart-palette.md). */
-const LINE_COLORS = [
-  '#56B4E9',
-  '#F0E442',
-  '#D55E00',
-  '#0072B2',
-  '#CC79A7',
-  '#009E73',
-  '#E69F00',
-  '#99DDFF',
-  '#4589ff',
-  '#FFAABB',
-]
 const RANGE_SPANS: Record<TimelineRange, number | null> = {
   '1D': DAY_MS,
   '1W': 7 * DAY_MS,
