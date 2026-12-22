@@ -35,8 +35,8 @@ export type ExtraView = 'winProbabilityArea' | 'winsRaceLast'
 const SETTINGS = {
   /** The leaderboard shows the changes on Sim and Win % (its +/- button). */
   showChanges: false,
-  /** The charts that name their lines on phones too, as they all do on wider screens. */
-  phoneLabels: [] as LabelledChart[],
+  /** Line labels switched on or off by chart; one not here follows the screen (`useLineLabels`). */
+  lineLabels: {} as Partial<Record<LabelledChart, boolean>>,
   /** Chart views left out of the Stats tab's selectors unless turned on. */
   extraViews: [] as ExtraView[],
   /** The new design has told this browser, once, that it can switch back from the menu. */
@@ -58,7 +58,7 @@ export function setting<K extends keyof Settings>(key: K): WritableComputedRef<S
 }
 
 export const showChanges = setting('showChanges')
-export const phoneLabels = setting('phoneLabels')
+export const lineLabels = setting('lineLabels')
 export const extraViews = setting('extraViews')
 
 /**

@@ -9,7 +9,8 @@ import { CHART_RANGES, rangeSpan } from '@/v2/utils/range'
 import { rankedRosters } from '@/v2/utils/insights'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
 import { LINE_OVER_FLOOR, LINES } from '@/v2/utils/icons'
-import { extraViews, phoneLabels } from '@/v2/utils/prefs'
+import { extraViews } from '@/v2/utils/prefs'
+import { useLineLabels } from '@/v2/composables/useLineLabels'
 import CardHeader from './CardHeader.vue'
 import ChangesIcon from './ChangesIcon.vue'
 import RangePicker from './RangePicker.vue'
@@ -28,6 +29,7 @@ const props = defineProps<{
 
 const range = useChartRange()
 const highlighted = ref(new Set<string>())
+const lineLabels = useLineLabels('winsRace')
 
 const ranked = computed(() => rankedRosters(props.roster))
 const { rosterColor } = usePoolContext()
@@ -154,8 +156,7 @@ const chips = computed(() =>
         "
         :signed="view !== 'total'"
         :zero-line="view === 'even'"
-        :end-label="view === 'total' ? (v) => `${v}` : formatGap"
-        :phone-labels="phoneLabels.includes('winsRace')"
+        :end-label="!lineLabels ? undefined : view === 'total' ? (v) => `${v}` : formatGap"
         :milestones="milestones"
       />
       <RosterChips v-model="highlighted" :chips="chips" />

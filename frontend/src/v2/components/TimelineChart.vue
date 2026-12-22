@@ -5,7 +5,7 @@
  * gray, and highlighted lines get a soft gradient fill.
  */
 import { computed, ref, watch } from 'vue'
-import { onClickOutside, useMediaQuery, usePreferredReducedMotion } from '@vueuse/core'
+import { onClickOutside, usePreferredReducedMotion } from '@vueuse/core'
 import { use, graphic } from 'echarts/core'
 import type { EChartsOption, SeriesOption } from 'echarts'
 import VChart from 'vue-echarts'
@@ -53,12 +53,8 @@ const props = withDefaults(
     signed?: boolean
     /** Draw a firm line at zero. Leave it out when a roster's own line runs along zero. */
     zeroLine?: boolean
-    /**
-     * Name each line at its right end, with this text after the name. Phones leave the names out, so
-     * the lines get the full width, unless `phoneLabels` is on.
-     */
+    /** Name each line at its right end, with this text after the name. */
     endLabel?: (v: number) => string
-    phoneLabels?: boolean
     /** Dates to mark with a dashed vertical line. */
     milestones?: { t: number; label: string }[]
   }>(),
@@ -71,15 +67,12 @@ const props = withDefaults(
     signed: false,
     zeroLine: false,
     endLabel: undefined,
-    phoneLabels: false,
     milestones: undefined,
   },
 )
 
 const MUTED = '#3f3f46'
 const reducedMotion = usePreferredReducedMotion()
-const isPhone = useMediaQuery('(max-width: 639px)')
-const showEndLabels = computed(() => !!props.endLabel && (!isPhone.value || props.phoneLabels))
 const chart = ref<InstanceType<typeof VChart>>()
 
 /**
@@ -170,19 +163,23 @@ const option = computed<EChartsOption>(() => {
             data: marks,
           },
         }),
-      ...(props.endLabel && {
-        endLabel: {
-          show: showEndLabels.value,
-          distance: 6,
-          formatter: (p: any) => `{dot|●} {name|${l.name}} {value|${props.endLabel!(p.value[1])}}`,
-          rich: {
-            dot: { color, fontSize: 9 },
-            name: { color: lit ? '#ffffff' : '#71717a', fontSize: 11, fontWeight: 600 },
-            value: { color: lit ? '#a1a1aa' : '#71717a', fontSize: 11 },
-          },
-        },
-        labelLayout: { moveOverlap: 'shiftY' as const },
-      }),
+      ...(props.endLabel
+        ? {
+            endLabel: {
+              show: true,
+              distance: 6,
+              formatter: (p: any) =>
+                `{dot|●} {name|${l.name}} {value|${props.endLabel!(p.value[1])}}`,
+              rich: {
+                dot: { color, fontSize: 9 },
+                name: { color: lit ? '#ffffff' : '#71717a', fontSize: 11, fontWeight: 600 },
+                value: { color: lit ? '#a1a1aa' : '#71717a', fontSize: 11 },
+              },
+            },
+            labelLayout: { moveOverlap: 'shiftY' as const },
+          }
+        : // Said outright: ECharts keeps what an update leaves out
+          { endLabel: { show: false } }),
       ...(props.stacked
         ? { stack: 'total', areaStyle: { color: lit ? fade(l.color, 0.6) : fade(MUTED, 0.5) } }
         : anyHighlighted && lit
@@ -210,7 +207,7 @@ const option = computed<EChartsOption>(() => {
     series,
     grid: {
       left: 4,
-      right: showEndLabels.value ? 92 : 8,
+      right: props.endLabel ? 92 : 8,
       top: props.milestones?.length ? 22 : 12,
       bottom: 44,
       containLabel: true,

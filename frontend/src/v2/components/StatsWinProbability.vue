@@ -19,7 +19,8 @@ import {
 import { rankedRosters } from '@/v2/utils/insights'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
 import { AREA, LINES, PIE } from '@/v2/utils/icons'
-import { extraViews, phoneLabels } from '@/v2/utils/prefs'
+import { extraViews } from '@/v2/utils/prefs'
+import { useLineLabels } from '@/v2/composables/useLineLabels'
 import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
@@ -52,6 +53,7 @@ const view = computed<View>({
 })
 const range = useChartRange()
 const highlighted = ref(new Set<string>())
+const lineLabels = useLineLabels('winProbability')
 
 const { rosterColor: colorOf } = usePoolContext()
 
@@ -252,8 +254,7 @@ const chips = computed(() =>
         :stacked="view === 'area'"
         :y-max="view === 'area' ? 100 : undefined"
         :y-step="view === 'area' ? 25 : 10"
-        :end-label="view === 'lines' ? (v) => `${v.toFixed(1)}%` : undefined"
-        :phone-labels="phoneLabels.includes('winProbability')"
+        :end-label="lineLabels && view === 'lines' ? (v) => `${v.toFixed(1)}%` : undefined"
         hourly
       />
       <RosterChips v-model="highlighted" :chips="chips" />
