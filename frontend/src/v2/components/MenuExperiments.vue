@@ -29,21 +29,20 @@ const extraView = (view: ExtraView) =>
 
 const CATEGORIES: { title: string; items: Experiment[] }[] = [
   {
-    title: 'Line labels',
-    items: [
-      { title: 'Win Probability', icon: WIN_PROBABILITY, on: useLineLabels('winProbability') },
-      { title: 'Wins Race', icon: WINS_RACE, on: useLineLabels('winsRace') },
-    ],
-  },
-  {
-    title: 'Extra charts',
+    title: 'Charts',
     items: [
       {
-        title: 'Win Probability: area',
+        title: 'Win Probability labels',
+        icon: WIN_PROBABILITY,
+        on: useLineLabels('winProbability'),
+      },
+      {
+        title: 'Win Probability area',
         icon: WIN_PROBABILITY,
         on: extraView('winProbabilityArea'),
       },
-      { title: 'Wins Race: last place', icon: WINS_RACE, on: extraView('winsRaceLast') },
+      { title: 'Wins Race labels', icon: WINS_RACE, on: useLineLabels('winsRace') },
+      { title: 'Wins Race last place', icon: WINS_RACE, on: extraView('winsRaceLast') },
     ],
   },
 ]
