@@ -49,8 +49,10 @@ const props = withDefaults(
     /** Round the top of the y-axis up to a multiple of this. */
     yStep?: number
     hourly?: boolean
-    /** Values run either side of zero: let the axis go negative, with a firm line at zero. */
+    /** Values run either side of zero: let the axis go negative. */
     signed?: boolean
+    /** Draw a firm line at zero. Leave it out when a roster's own line runs along zero. */
+    zeroLine?: boolean
     /** Name each line at its right end, with this text after the name. */
     endLabel?: (v: number) => string
     /** Dates to mark with a dashed vertical line. */
@@ -63,6 +65,7 @@ const props = withDefaults(
     yStep: undefined,
     hourly: false,
     signed: false,
+    zeroLine: false,
     endLabel: undefined,
     milestones: undefined,
   },
@@ -120,8 +123,7 @@ const option = computed<EChartsOption>(() => {
     : [...props.lines].sort((a, b) => Number(isLit(a.name)) - Number(isLit(b.name)))
 
   const marks = [
-    // Not when nothing is above zero: the leader's own line runs along it
-    ...(props.signed && props.lines.some((l) => l.points.some(([, v]) => v != null && v > 0))
+    ...(props.zeroLine
       ? [
           {
             yAxis: 0,

@@ -255,6 +255,11 @@ async def test_wins_race_starts_at_auction_after_season_start():
     assert wins_by_date[("2024-10-23", "Roster B")] == 1
     assert wins_by_date[("2024-10-24", "Roster A")] == 1
     assert wins_by_date[("2024-10-24", "Roster B")] == 2
+    # Losses from before the auction count too, as the wins do
+    losses_by_date = {(entry["date"], entry["roster"]): entry["losses"] for entry in result["data"]}
+    assert losses_by_date[("2024-10-23", "Roster A")] == 1
+    assert losses_by_date[("2024-10-24", "Roster A")] == 2
+    assert losses_by_date[("2024-10-24", "Roster B")] == 1
 
 
 @pytest.mark.asyncio
@@ -297,6 +302,12 @@ async def test_wins_race_runs_through_last_game_without_owned_wins():
     result = await service.get_wins_race(pool_id, season)
 
     assert result["data"] == [
-        {"date": date, "roster": "Roster A", "wins": 0}
-        for date in ["2024-10-20", "2024-10-21", "2024-10-22", "2024-10-23", "2024-10-24"]
+        {"date": date, "roster": "Roster A", "wins": 0, "losses": losses}
+        for date, losses in [
+            ("2024-10-20", 0),
+            ("2024-10-21", 0),
+            ("2024-10-22", 1),
+            ("2024-10-23", 1),
+            ("2024-10-24", 2),
+        ]
     ]

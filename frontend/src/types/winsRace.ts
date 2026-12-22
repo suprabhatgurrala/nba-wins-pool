@@ -8,6 +8,8 @@ export interface WinsRaceItem {
   date: string
   roster: string
   wins: number
+  /** Absent from older backends. */
+  losses?: number
 }
 
 export interface WinsRaceMetadata {
