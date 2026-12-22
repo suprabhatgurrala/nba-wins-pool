@@ -122,7 +122,7 @@ Everything is computed from data the pool already loads (`v2/utils/insights.ts`)
   - the season's auction, with its status, and loading its rosters;
   - "Manage": editing the pool, rosters and creating a season;
   - "Site settings (this browser only)": auto-pin, "Reset site settings" and the switch back to classic;
-  - "Experiments (this browser only)": line labels by chart (on by default, off on phones), and the extra charts.
+  - "Experiments", folded under a small text button: line labels by chart (on by default, off on phones), and the extra charts.
 
 ## Consequences
 

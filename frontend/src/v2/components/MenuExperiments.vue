@@ -1,13 +1,23 @@
+<script lang="ts">
+import { ref } from 'vue'
+
+/** Kept while the menu is closed to look at a change; a reload folds it again. */
+const open = ref(false)
+</script>
+
 <script setup lang="ts">
 /**
- * The menu's "Experiments": switches for things still being tried out, by category. To add one, add it
+ * The menu's "Experiments": switches for things still being tried out, by category, folded under a
+ * quiet text button. To add one, add it
  * to `CATEGORIES` and to its type in prefs.ts. Rows use the icon of the card they change.
  */
-import { computed, type WritableComputedRef } from 'vue'
+import { computed, nextTick, type WritableComputedRef } from 'vue'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { useLineLabels } from '@/v2/composables/useLineLabels'
 import { extraViews, type ExtraView } from '@/v2/utils/prefs'
+import { FLASK } from '@/v2/utils/icons'
 import { labelClass } from '@/v2/utils/ui'
+import AppIcon from './AppIcon.vue'
 import MenuGroup from './MenuGroup.vue'
 import MenuRow from './MenuRow.vue'
 
@@ -46,32 +56,55 @@ const CATEGORIES: { title: string; items: Experiment[] }[] = [
     ],
   },
 ]
+
+const root = ref<HTMLElement>()
+async function toggle() {
+  open.value = !open.value
+  // It is last in the menu, so the switches would open below the edge
+  await nextTick()
+  if (open.value) root.value?.scrollIntoView({ block: 'end' })
+}
 </script>
 
 <template>
-  <MenuGroup label="Experiments" note="(this browser only)">
-    <div
-      v-for="category in CATEGORIES"
-      :key="category.title"
-      role="group"
-      :aria-label="category.title"
-      class="border-t border-[var(--p-content-border-color)] first:border-t-0"
+  <div ref="root" class="flex scroll-mb-5 flex-col gap-2">
+    <button
+      type="button"
+      class="flex items-center gap-1.5 self-center rounded-lg px-2 py-1 text-xs text-surface-500 transition-colors hover:text-surface-0"
+      :aria-expanded="open"
+      @click="toggle"
     >
-      <p :class="[labelClass, 'px-3 pt-2.5 pb-1']">{{ category.title }}</p>
-      <MenuRow
-        v-for="item in category.items"
-        :key="item.title"
-        as="label"
-        :icon="item.icon"
-        :title="item.title"
-        class="border-t-0!"
+      <AppIcon :icon="FLASK" class="text-[13px]" />
+      Experiments
+      <i
+        class="pi pi-chevron-down text-[9px] transition-transform"
+        :class="{ 'rotate-180': open }"
+      ></i>
+    </button>
+    <MenuGroup v-if="open">
+      <div
+        v-for="category in CATEGORIES"
+        :key="category.title"
+        role="group"
+        :aria-label="category.title"
+        class="border-t border-[var(--p-content-border-color)] first:border-t-0"
       >
-        <ToggleSwitch
-          :model-value="item.on.value"
-          class="shrink-0"
-          @update:model-value="item.on.value = $event"
-        />
-      </MenuRow>
-    </div>
-  </MenuGroup>
+        <p :class="[labelClass, 'px-3 pt-2.5 pb-1']">{{ category.title }}</p>
+        <MenuRow
+          v-for="item in category.items"
+          :key="item.title"
+          as="label"
+          :icon="item.icon"
+          :title="item.title"
+          class="border-t-0!"
+        >
+          <ToggleSwitch
+            :model-value="item.on.value"
+            class="shrink-0"
+            @update:model-value="item.on.value = $event"
+          />
+        </MenuRow>
+      </div>
+    </MenuGroup>
+  </div>
 </template>
