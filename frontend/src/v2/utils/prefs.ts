@@ -5,7 +5,27 @@
 import { computed, type WritableComputedRef } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 
-const KEY = 'nwp.v2'
+/** Every key starts `wp.`, leaving room for other sports' pools beside these. */
+const KEY = 'wp'
+
+/**
+ * Keys this browser may still have from before the rename (`nwp.design`, `nwp.v2.*`): move each to
+ * its `wp.` name once, unless that's already set. Safe to delete once old browsers have moved over.
+ */
+function migrateKeys() {
+  if (typeof localStorage === 'undefined') return
+  const moves: [string, string][] = [['nwp.design', `${KEY}.design`]]
+  for (const old of Object.keys(localStorage)) {
+    if (old.startsWith('nwp.v2.')) moves.push([old, `${KEY}.${old.slice('nwp.v2.'.length)}`])
+  }
+  for (const [from, to] of moves) {
+    const value = localStorage.getItem(from)
+    if (value === null) continue
+    if (localStorage.getItem(to) === null) localStorage.setItem(to, value)
+    localStorage.removeItem(from)
+  }
+}
+migrateKeys()
 
 /** Starred pools, by slug. */
 export const starredSlugs = useLocalStorage<string[]>(`${KEY}.starredPools`, [])
@@ -87,7 +107,7 @@ export function setPinChoice(pool: string, gameId: string, pinned: boolean, auto
  * the classic pages otherwise. Both answer the same addresses, so links and previews are the same.
  */
 export type Design = 'new' | 'classic'
-const DESIGN_KEY = 'nwp.design'
+const DESIGN_KEY = `${KEY}.design`
 
 /** This browser's design, read once at startup to pick the pool routes. */
 export function readDesign(): Design {
@@ -109,7 +129,7 @@ export function switchDesign(
  */
 export function resetSettings() {
   for (const key of Object.keys(localStorage)) {
-    if (key.startsWith(`${KEY}.`)) localStorage.removeItem(key)
+    if (key.startsWith(`${KEY}.`) && key !== DESIGN_KEY) localStorage.removeItem(key)
   }
   window.location.reload()
 }

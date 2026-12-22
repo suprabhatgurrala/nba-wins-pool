@@ -12,7 +12,7 @@ A pool's season was one long page. It held the leaderboard, today's games, chart
 ### Rollout
 
 - **Same addresses:** both designs answer the same pool addresses, so links and link previews work in either.
-- **Choice per browser:** each browser stores its design in `localStorage` (`nwp.design`), and the router picks that design's pages at startup (`frontend/src/router/poolRoutes.ts`).
+- **Choice per browser:** each browser stores its design in `localStorage` (`wp.design`), and the router picks that design's pages at startup (`frontend/src/router/poolRoutes.ts`).
 - **Classic stays the default:**
   - classic shows a dismissible "Try the new design (beta)" banner, and its menu has the same switch;
   - the new design shows a one-time toast pointing to the menu, where "Switch to the classic design" goes back.
@@ -123,7 +123,7 @@ Everything is computed from data the pool already loads (`v2/utils/insights.ts`)
 - **Shared building blocks:**
   - card and tile styles in `v2/utils/ui.ts`;
   - roster chips, the timeline chart, the segmented and range controls.
-- **Browser storage:** starred pools, the home pool, pins, auto-pin and view settings, under `nwp.v2.*` in `localStorage`. Nothing syncs across devices.
+- **Browser storage:** starred pools, the home pool, pins, auto-pin and view settings, under `wp.*` in `localStorage`, keys that leave room for other sports' pools. Nothing syncs across devices.
 - **Logos:** team and NBA logos load from cdn.nba.com, as on the classic pages. The only images in the repo are the trophies (`frontend/src/assets/trophies/`).
 - **Two designs to maintain** until classic is removed.
 

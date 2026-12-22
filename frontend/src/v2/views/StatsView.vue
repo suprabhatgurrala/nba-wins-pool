@@ -3,24 +3,23 @@
  * v2 Stats: headline cards, then Win Probability and the Wins Race, then the insight cards (team
  * movers, hot and cold teams). Everything comes from data the pool already loads.
  */
-import { cardClass, cardPt, NEUTRAL_COLOR, tileClass } from '@/v2/utils/ui'
+import { cardClass, cardPt, labelClass, tileClass } from '@/v2/utils/ui'
 import { computed, ref, watch } from 'vue'
 import Card from 'primevue/card'
 import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
 import type { TeamRow } from '@/types/leaderboard'
 import RangePicker from '@/v2/components/RangePicker.vue'
 import AppIcon from '@/v2/components/AppIcon.vue'
+import CardHeader from '@/v2/components/CardHeader.vue'
+import ChangesIcon from '@/v2/components/ChangesIcon.vue'
 import StatsWinProbability from '@/v2/components/StatsWinProbability.vue'
 import StatsWinsRace from '@/v2/components/StatsWinsRace.vue'
 import {
-  ARROWS_UP_DOWN,
   headlines,
   hotAndCold,
   projectionMoves,
   rankedRosters,
-  rosterColors,
   seasonHeadlines,
-  TRENDING,
   type FormDays,
 } from '@/v2/utils/insights'
 import {
@@ -32,10 +31,19 @@ import {
   winProbabilityDeltas,
   type Range,
 } from '@/v2/utils/range'
+import { formatRecord as record } from '@/v2/utils/format'
+import { TRENDING } from '@/v2/utils/icons'
 import { teamLogo } from '@/v2/utils/teamLogo'
 import { usePoolContext, useWinProbability } from '@/v2/composables/usePoolContext'
 
-const { liveError, liveLoaded, leaderboard, winsRaceData, isCurrentSeason } = usePoolContext()
+const {
+  liveError,
+  liveLoaded,
+  leaderboard,
+  winsRaceData,
+  isCurrentSeason,
+  rosterColor: colorOf,
+} = usePoolContext()
 const winProbability = useWinProbability()
 const { roster, team } = leaderboard
 const { history, loading: winProbLoading, error: winProbError } = winProbability
@@ -53,8 +61,6 @@ const showWinProb = computed(
 
 const rosterRows = computed(() => roster.value ?? [])
 const teamRows = computed(() => team.value ?? [])
-const colors = computed(() => rosterColors(rankedRosters(rosterRows.value).map((r) => r.name)))
-const colorOf = (name: string | null) => (name && colors.value.get(name)) || NEUTRAL_COLOR
 
 /** Live headlines while the season runs; once it's over, how it finished. */
 const chips = computed(() =>
@@ -91,16 +97,12 @@ const hasForm = computed(() =>
   ([7, 30] as const).some((d) => formFor(d).hot.length + formFor(d).cold.length > 0),
 )
 
-const record = (w: number, l: number) => `${w}-${l}`
 const teamKey = (t: TeamRow) => t.abbreviation
 
-const sectionLabel =
-  'px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-surface-400'
+const sectionLabel = `px-4 pt-3 pb-1 ${labelClass}`
 /** One row of an insight list: the same type everywhere, nothing bold. */
 const rowClass =
   'flex items-center gap-2 border-t border-[var(--p-content-border-color)] px-4 py-2 text-sm first:border-t-0'
-/** Card header icons: one size and tone everywhere. */
-const iconClass = 'text-surface-400'
 /** A change after its value: same width in every row so the values line up. */
 const deltaCell = 'inline-block w-14 text-right'
 </script>
@@ -201,13 +203,10 @@ const deltaCell = 'inline-block w-14 text-right'
           <!-- Team movers: against the preseason projection -->
           <Card v-if="hasTeamMoves" :class="cardClass" :pt="cardPt">
             <template #header>
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <AppIcon :icon="ARROWS_UP_DOWN" :class="iconClass" />
-                  <p class="text-sm font-semibold">Team movers</p>
-                </div>
+              <CardHeader title="Team movers">
+                <template #icon><ChangesIcon class="text-surface-400" /></template>
                 <RangePicker v-model="teamRange" :options="TEAM_RANGES" />
-              </div>
+              </CardHeader>
             </template>
             <template #content>
               <div class="pb-2">
@@ -257,13 +256,9 @@ const deltaCell = 'inline-block w-14 text-right'
           <!-- Trending: the best and worst records over the range (stands in for Streaks: see insights.ts) -->
           <Card v-if="hasForm" :class="cardClass" :pt="cardPt">
             <template #header>
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <AppIcon :icon="TRENDING" :class="iconClass" />
-                  <p class="text-sm font-semibold">Trending</p>
-                </div>
+              <CardHeader :icon="TRENDING" title="Trending">
                 <RangePicker v-model="formRange" :options="FORM_RANGES" />
-              </div>
+              </CardHeader>
             </template>
             <template #content>
               <div class="pb-2">

@@ -4,7 +4,7 @@
  */
 import { computed, inject, onUnmounted, provide, ref, watch, type InjectionKey } from 'vue'
 import { useDocumentVisibility } from '@vueuse/core'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { useSeasonLive, useSeasonPage } from '@/composables/useSeasonPage'
 import { useLeaderboard } from '@/composables/useLeaderboard'
 import { useWinsRaceData } from '@/composables/useWinsRaceData'
@@ -12,6 +12,8 @@ import { useTodayGames } from '@/composables/useTodayGames'
 import { useWinProbabilityHistory } from '@/composables/useWinProbabilityHistory'
 import { getCurrentSeason } from '@/utils/season'
 import { DEFAULT_RANGE, parseRange, type Range } from '@/v2/utils/range'
+import { rankedRosters, rosterColors } from '@/v2/utils/insights'
+import { NEUTRAL_COLOR } from '@/v2/utils/ui'
 
 /** How often to refresh standings and scores while a game is live and the tab is visible. */
 const LIVE_REFRESH_MS = 60_000
@@ -111,6 +113,44 @@ export function createPoolContext() {
   }, LIVE_REFRESH_MS)
   onUnmounted(() => clearInterval(timer))
 
+  /**
+   * Links within the pool, for this season unless another is given. The current season keeps a bare
+   * URL; any other carries `?season=`, so the page opens on the same season.
+   */
+  const seasonQuery = (s: string): Record<string, string> =>
+    s === currentSeason ? {} : { season: s }
+  const links = {
+    /** A tab: v2-pool-overview, -games, -stats or -pool. */
+    tab: (name: string, s: string = season.value) => ({
+      name,
+      params: { slug: slug.value },
+      query: seasonQuery(s),
+    }),
+    roster: (name: string, s: string = season.value) => ({
+      name: 'v2-pool-roster',
+      params: { slug: slug.value, name },
+      query: seasonQuery(s),
+    }),
+    /** A game; `query` keeps a list's own filters (the Games tab's date and rosters). */
+    game: (gameId: string, query: LocationQueryRaw = seasonQuery(season.value)) => ({
+      name: 'v2-pool-game',
+      params: { slug: slug.value, gameId },
+      query,
+    }),
+  }
+
+  /**
+   * Every chart and card colours a roster the same: alphabetically among the season's rosters, those
+   * in the standings and in the Win % history alike, so a roster keeps its colour from tab to tab.
+   */
+  const rosterNames = computed(() => [
+    ...rankedRosters(leaderboard.roster.value ?? []).map((r) => r.name),
+    ...(winProbability.history.value?.rosters ?? []).map((r) => r.name),
+  ])
+  const rosterColorMap = computed(() => rosterColors(rosterNames.value))
+  const rosterColor = (name: string | null | undefined) =>
+    (name && rosterColorMap.value.get(name)) || NEUTRAL_COLOR
+
   const activeAuction = computed(
     () =>
       page.value?.auctions.find((a) => a.season === season.value && a.status === 'active') ?? null,
@@ -137,6 +177,9 @@ export function createPoolContext() {
     activeAuction,
     reload,
     winProbabilityUsers,
+    links,
+    rosterNames,
+    rosterColor,
   }
 }
 

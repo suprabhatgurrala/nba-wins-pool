@@ -4,28 +4,27 @@
  * season history and the teams that won the roster the most. Wide screens keep the rosters list on
  * the left; every screen gets a back link.
  */
-import { cardClass, cardPt } from '@/v2/utils/ui'
+import { cardClass, cardPt, labelClass } from '@/v2/utils/ui'
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Card from 'primevue/card'
 import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
 import BackLink from '@/v2/components/BackLink.vue'
+import CardHeader from '@/v2/components/CardHeader.vue'
 import TrophyIcon from '@/v2/components/TrophyIcon.vue'
 import { nickname } from '@/v2/utils/gameCards'
 import { rankedRosters } from '@/v2/utils/insights'
-import { ordinal, rosterSeasons, shortSeason, topTeams } from '@/v2/utils/poolArchive'
+import { ordinal, podium, rosterSeasons, topTeams } from '@/v2/utils/poolArchive'
+import { formatRecord as record, shortSeason } from '@/v2/utils/format'
 import { deltaClass, formatDelta, formatWinPct } from '@/v2/utils/range'
 import { teamLogo } from '@/v2/utils/teamLogo'
 import { usePoolArchive } from '@/v2/composables/usePoolArchive'
 import { usePoolContext } from '@/v2/composables/usePoolContext'
 
 const route = useRoute()
-const { slug, season, currentSeason, leaderboard } = usePoolContext()
+const { slug, season, leaderboard, links } = usePoolContext()
 const archive = usePoolArchive(slug)
 const { careers, error, loading } = archive
-
-/** A top-three rank as a trophy place. */
-const podium = (rank: number | null) => Math.min(3, Math.max(1, rank ?? 3)) as 1 | 2 | 3
 
 const name = computed(() => String(route.params.name ?? ''))
 const ranked = computed(() => rankedRosters(leaderboard.roster.value ?? []))
@@ -67,23 +66,11 @@ const seasonTeams = computed(() =>
     .sort((a, b) => b.wins - a.wins),
 )
 
-const seasonLink = (s: string) => ({
-  name: 'v2-pool-overview',
-  params: { slug: slug.value },
-  query: s === currentSeason ? {} : { season: s },
-})
-const rosterLink = (n: string) => ({
-  name: 'v2-pool-roster',
-  params: { slug: slug.value, name: n },
-  query: season.value === currentSeason ? {} : { season: season.value },
-})
-const poolLink = computed(() => ({
-  name: 'v2-pool-pool',
-  params: { slug: slug.value },
-  query: season.value === currentSeason ? {} : { season: season.value },
-}))
+/** A season in the history opens that season's Overview. */
+const seasonLink = (s: string) => links.tab('v2-pool-overview', s)
+const rosterLink = (n: string) => links.roster(n)
+const poolLink = computed(() => links.tab('v2-pool-pool'))
 
-const record = (w: number, l: number) => `${w}-${l}`
 const tile =
   'flex min-w-0 flex-col items-center rounded-lg border border-surface-700 bg-surface-900/50 px-2 py-1.5'
 const tileLabel = 'text-[11px] font-semibold text-surface-400'
@@ -96,10 +83,7 @@ const tileLabel = 'text-[11px] font-semibold text-surface-400'
       <!-- Every roster, past and present, wide screens only -->
       <Card :class="[cardClass, 'hidden lg:block']" :pt="cardPt">
         <template #header>
-          <div class="flex items-center gap-2">
-            <i class="pi pi-users text-surface-400"></i>
-            <p class="text-sm font-semibold">{{ allRosters.length }} rosters</p>
-          </div>
+          <CardHeader icon="pi pi-users" :title="`${allRosters.length} rosters`" />
         </template>
         <template #content>
           <nav class="mt-2 flex flex-col">
@@ -208,10 +192,7 @@ const tileLabel = 'text-[11px] font-semibold text-surface-400'
               <!-- This season -->
               <Card v-if="row" :class="cardClass" :pt="cardPt">
                 <template #header>
-                  <div class="flex items-center gap-2">
-                    <i class="pi pi-calendar text-surface-400"></i>
-                    <p class="text-sm font-semibold">{{ season }} season</p>
-                  </div>
+                  <CardHeader icon="pi pi-calendar" :title="`${season} season`" />
                 </template>
                 <template #content>
                   <div class="grid grid-cols-4 gap-2 px-4 pt-3">
@@ -241,9 +222,7 @@ const tileLabel = 'text-[11px] font-semibold text-surface-400'
                   <div class="overflow-x-auto">
                     <table class="mt-3 mb-2 w-full text-sm tabular-nums">
                       <thead>
-                        <tr
-                          class="text-[11px] font-semibold uppercase tracking-wide text-surface-400"
-                        >
+                        <tr :class="labelClass">
                           <th class="py-1 pl-4 text-left font-semibold">Team</th>
                           <th class="px-2 py-1 text-right font-semibold">Paid</th>
                           <th class="px-2 py-1 text-right font-semibold">Record</th>
@@ -297,10 +276,7 @@ const tileLabel = 'text-[11px] font-semibold text-surface-400'
               <!-- Top contributing teams -->
               <Card v-if="teams.length" :class="cardClass" :pt="cardPt">
                 <template #header>
-                  <div class="flex items-center gap-2">
-                    <i class="pi pi-flag text-surface-400"></i>
-                    <p class="text-sm font-semibold">Top contributing teams</p>
-                  </div>
+                  <CardHeader icon="pi pi-flag" title="Top contributing teams" />
                 </template>
                 <template #content>
                   <div class="grid grid-cols-2 gap-2 p-4 pt-3">
@@ -327,10 +303,7 @@ const tileLabel = 'text-[11px] font-semibold text-surface-400'
             <!-- Season history -->
             <Card v-if="seasonsPlayed.length" :class="cardClass" :pt="cardPt">
               <template #header>
-                <div class="flex items-center gap-2">
-                  <i class="pi pi-history text-surface-400"></i>
-                  <p class="text-sm font-semibold">Season history</p>
-                </div>
+                <CardHeader icon="pi pi-history" title="Season history" />
               </template>
               <template #content>
                 <ul class="mt-2">

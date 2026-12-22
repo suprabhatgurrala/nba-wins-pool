@@ -2,11 +2,13 @@
 import { cardClass, cardPt } from '@/v2/utils/ui'
 /** v2 Overview: today's games, the leaderboard and the Win Probability chart. */
 import type { TodayGame } from '@/types/leaderboard'
-import { computed, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useNow } from '@vueuse/core'
 import Card from 'primevue/card'
 import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
 import TimeAgo from '@/components/common/TimeAgo.vue'
+import CardHeader from '@/v2/components/CardHeader.vue'
+import ChangesIcon from '@/v2/components/ChangesIcon.vue'
 import GamesStrip from '@/v2/components/GamesStrip.vue'
 import OverviewLeaderboard from '@/v2/components/OverviewLeaderboard.vue'
 import RangePicker from '@/v2/components/RangePicker.vue'
@@ -25,6 +27,7 @@ const {
   liveLoaded,
   leaderboard,
   todayGames,
+  links,
 } = usePoolContext()
 const winProbability = useWinProbability()
 
@@ -68,18 +71,10 @@ const liveTricodes = computed(() => {
   return codes
 })
 
-/** A strip card opens its game page, or the Games tab where there is no game page yet. */
-const router = useRouter()
-const gamePage = (game: TodayGame) => {
-  const query = isCurrentSeason.value ? {} : { season: season.value }
-  return router.hasRoute('v2-pool-game')
-    ? { name: 'v2-pool-game', params: { slug: slug.value, gameId: game.game_id }, query }
-    : { name: 'v2-pool-games', params: { slug: slug.value }, query }
-}
+/** A strip card opens its game page. */
+const gamePage = (game: TodayGame) => links.game(game.game_id)
 
-const now = ref(new Date())
-const tick = setInterval(() => (now.value = new Date()), 10_000)
-onUnmounted(() => clearInterval(tick))
+const now = useNow({ interval: 10_000 })
 </script>
 
 <template>
@@ -106,11 +101,7 @@ onUnmounted(() => clearInterval(tick))
       <!-- Leaderboard -->
       <Card :class="cardClass" :pt="cardPt">
         <template #header>
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex min-w-0 items-center gap-2">
-              <i class="pi pi-trophy text-surface-400"></i>
-              <p class="truncate text-sm font-semibold">Leaderboard</p>
-            </div>
+          <CardHeader icon="pi pi-trophy" title="Leaderboard">
             <div v-if="roster?.length" class="flex shrink-0 items-center gap-2">
               <!-- Wide, the range only sets the changes, so it shows only while they're on; narrow,
                    it also picks the record beside the wins, so it stays -->
@@ -131,31 +122,10 @@ onUnmounted(() => clearInterval(tick))
                 aria-label="Show changes"
                 @click="showDiffs = !showDiffs"
               >
-                <!-- A green up arrow and a red down arrow with a slash between, like the changes -->
-                <svg
-                  viewBox="0 0 16 16"
-                  class="size-[18px]"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M4.5 6.75v-4.5M2.75 4 4.5 2.25 6.25 4"
-                    stroke-width="1.3"
-                    stroke="var(--p-green-400)"
-                  />
-                  <path
-                    d="M11.5 9.25v4.5M9.75 12l1.75 1.75L13.25 12"
-                    stroke-width="1.3"
-                    stroke="var(--p-red-400)"
-                  />
-                  <path d="M12.5 3 3.5 13" stroke-width="1" />
-                </svg>
+                <ChangesIcon colored class="text-[18px]" />
               </button>
             </div>
-          </div>
+          </CardHeader>
         </template>
         <template #content>
           <OverviewLeaderboard
@@ -169,7 +139,6 @@ onUnmounted(() => clearInterval(tick))
             :hide-diffs="!showDiffs"
             :finished="!isCurrentSeason"
             :live-tricodes="liveTricodes"
-            :slug="slug"
             @wide="leaderboardWide = $event"
           />
           <!-- Freshness sits under the table so the header stays one row -->

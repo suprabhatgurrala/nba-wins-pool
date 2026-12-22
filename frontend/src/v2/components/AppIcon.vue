@@ -1,9 +1,13 @@
 <script setup lang="ts">
 /**
- * One icon: a PrimeIcons class ("pi pi-trophy") or, for shapes PrimeIcons lacks (a flame, arrows
- * meeting), a 24×24 stroked SVG path drawn at the surrounding text size.
+ * One icon: a PrimeIcons class ("pi pi-trophy") or one of our own SVG paths from `v2/utils/icons`,
+ * drawn at the surrounding text size. `filled` fills the path too (a pinned pin, the home pool);
+ * `stroke` sets the line weight on the 24-unit grid.
  */
-defineProps<{ icon: string }>()
+withDefaults(defineProps<{ icon: string; filled?: boolean; stroke?: number }>(), {
+  filled: false,
+  stroke: 2,
+})
 </script>
 
 <template>
@@ -12,9 +16,9 @@ defineProps<{ icon: string }>()
     v-else
     viewBox="0 0 24 24"
     class="inline-block size-[1em] shrink-0"
-    fill="none"
+    :fill="filled ? 'currentColor' : 'none'"
     stroke="currentColor"
-    stroke-width="2"
+    :stroke-width="stroke"
     stroke-linecap="round"
     stroke-linejoin="round"
     aria-hidden="true"

@@ -4,6 +4,7 @@
  * history`), which carries each season's rank and teams.
  */
 import { LINE_COLORS } from '@/utils/chartColors'
+import { ARROWS_APART } from '@/v2/utils/icons'
 import type {
   ParticipantHistory,
   ParticipantSeasonTeam,
@@ -144,14 +145,6 @@ export function careers(history: PoolHistory): Career[] {
   }))
 }
 
-const short = (season: string) => season.replace(/^20(\d\d)-(\d\d)$/, '$1-$2')
-
-/**
- * The biggest-margin icon, which PrimeIcons lacks: two arrows pulling apart from the middle, as its
- * diagonal "expand" icon but level (a 24×24 stroked path).
- */
-export const ARROWS_APART = 'M10 12H3M6.5 8.5 3 12l3.5 3.5M14 12h7M17.5 8.5 21 12l-3.5 3.5'
-
 /**
  * Records from finished seasons, as tiles. Raw season totals aren't compared (seasons have had
  * different team counts), so every record ranks by a gap or a beat; the wins are shown for reference.
@@ -288,7 +281,8 @@ export function ordinal(rank: number | null, tied = false): string {
   return `${tied ? 'T-' : ''}${rank}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`
 }
 
-export { short as shortSeason }
+/** A top-three rank as a trophy place (1, 2 or 3). */
+export const podium = (rank: number | null) => Math.min(3, Math.max(1, rank ?? 3)) as 1 | 2 | 3
 
 /**
  * Roster colors for the Pool tab: this season's rosters keep the charts' colors (alphabetical, as in

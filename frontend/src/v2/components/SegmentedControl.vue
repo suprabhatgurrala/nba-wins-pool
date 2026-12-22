@@ -1,5 +1,10 @@
 <script setup lang="ts" generic="T extends string">
-/** A compact joined toggle (one choice at a time), as in the redesign's range and view pickers. */
+/**
+ * A compact joined toggle (one choice at a time), as in the redesign's range and view pickers. An
+ * option shows its label, or its icon (from `v2/utils/icons`) with the label as its tooltip.
+ */
+import AppIcon from './AppIcon.vue'
+
 defineProps<{
   options: { value: T; label: string; icon?: string }[]
   ariaLabel: string
@@ -28,19 +33,7 @@ const model = defineModel<T>({ required: true })
       "
       @click="model = o.value"
     >
-      <svg
-        v-if="o.icon"
-        viewBox="0 0 24 24"
-        class="size-[15px]"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.9"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path :d="o.icon" />
-      </svg>
+      <AppIcon v-if="o.icon" :icon="o.icon" :stroke="1.9" class="text-[15px]" />
       <template v-else>{{ o.label }}</template>
     </button>
   </div>
