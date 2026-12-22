@@ -1,9 +1,8 @@
 <script setup lang="ts">
 /**
  * The pool's Menu drawer, as grouped rows: the rules (open to start), the season's auction, managing
- * the pool (edit, rosters, a new season) and this browser's site settings, with the
- * dev tools folded away last. Share is in the header,
- * seasons are in the season picker and rosters are on the leaderboard, so they aren't here.
+ * the pool (edit, rosters, a new season), this browser's site settings and its experiments. Share is in
+ * the header, seasons are in the season picker and rosters are on the leaderboard, so they aren't here.
  */
 import { autoPinRosters, resetSettings, switchDesign } from '@/v2/utils/prefs'
 import { useConfirm } from 'primevue/useconfirm'
@@ -26,7 +25,7 @@ import { useStarredPools } from '@/v2/composables/useStarredPools'
 import { HOME } from '@/v2/utils/icons'
 import { chipClass } from '@/v2/utils/ui'
 import AppIcon from './AppIcon.vue'
-import MenuDevTools from './MenuDevTools.vue'
+import MenuExperiments from './MenuExperiments.vue'
 import MenuGroup from './MenuGroup.vue'
 import MenuRow from './MenuRow.vue'
 
@@ -385,7 +384,7 @@ async function openRosters() {
         />
       </MenuGroup>
 
-      <MenuDevTools />
+      <MenuExperiments />
     </div>
   </Drawer>
 

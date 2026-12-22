@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Win Probability for the Stats tab: a pie (now, with the change over the range) and lines (over the
- * range), plus a stacked area when it is on in the menu's dev tools. Roster chips beside the pie and under the plots highlight a roster
+ * range), plus a stacked area when it is on in the menu's experiments. Roster chips beside the pie and under the plots highlight a roster
  * across all three. It opens on the pie, and the card takes the height of the view shown.
  */
 import { computed, ref } from 'vue'

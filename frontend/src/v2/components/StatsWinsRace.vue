@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Wins Race: how far each roster is from .500, day by day, or its total wins, plus how far it is from
- * last place when it is on in the menu's dev tools. Undrafted is left out.
+ * last place when it is on in the menu's experiments. Undrafted is left out.
  */
 import { computed, h, ref, type Component } from 'vue'
 import type { RosterRow } from '@/types/leaderboard'
