@@ -59,7 +59,12 @@ export function poolRoutes(design: Design): RouteRecordRaw[] {
         {
           path: 'games',
           name: 'v2-pool-games',
-          component: () => import('@/v2/views/ComingSoonView.vue'),
+          component: () => import('@/v2/views/GamesView.vue'),
+        },
+        {
+          path: 'games/:gameId',
+          name: 'v2-pool-game',
+          component: () => import('@/v2/views/GameView.vue'),
         },
         {
           path: 'stats',

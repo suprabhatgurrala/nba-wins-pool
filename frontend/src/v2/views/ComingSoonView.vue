@@ -11,15 +11,6 @@ const { slug, season } = usePoolContext()
 
 const classic = computed(() => {
   switch (route.name) {
-    case 'v2-pool-games':
-      return {
-        label: 'Games on the classic page',
-        to: {
-          name: 'pool-season',
-          params: { slug: slug.value, season: season.value },
-          query: { tab: 'games' },
-        },
-      }
     case 'v2-pool-pool':
       return {
         label: 'Rosters and history on the classic page',
