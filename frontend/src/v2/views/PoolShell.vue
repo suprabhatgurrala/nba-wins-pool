@@ -3,7 +3,7 @@
  * Layout for every v2 pool page: site header, pool name and season picker, and the tab bar.
  * Loads the season once and provides it to the tab views (see usePoolContext).
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
@@ -13,28 +13,13 @@ import TopBanner from '@/components/common/TopBanner.vue'
 import { providePoolContext } from '@/v2/composables/usePoolContext'
 import PoolMenu from '@/v2/components/PoolMenu.vue'
 import PoolPicker from '@/v2/components/PoolPicker.vue'
-import { setting } from '@/v2/utils/prefs'
+import WelcomeDialog from '@/v2/components/WelcomeDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const ctx = providePoolContext()
 const { slug, season, page, pageError, activeAuction, setQuery } = ctx
-
-// The first time this browser opens the new design, say how to get back to the classic one
-const seenDesignTip = setting('seenDesignTip')
-onMounted(() => {
-  if (seenDesignTip.value) return
-  seenDesignTip.value = true
-  toast.add({
-    group: 'design-tip',
-    severity: 'info',
-    summary: 'Welcome to the new design (beta)',
-    detail:
-      'You can switch back to the classic design anytime from the menu (☰) at the top right.',
-    life: 10000,
-  })
-})
 
 const pool = computed(() => page.value?.pool ?? null)
 const overview = computed(() => page.value?.overview ?? null)
@@ -193,5 +178,6 @@ async function share() {
     <RouterView />
 
     <PoolMenu v-model:visible="showDrawer" />
+    <WelcomeDialog />
   </main>
 </template>

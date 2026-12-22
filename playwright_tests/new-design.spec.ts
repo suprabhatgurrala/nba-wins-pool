@@ -19,7 +19,7 @@ test.describe('New design', () => {
     await stubExternalAssets(context);
     await context.addInitScript(() => {
       localStorage.setItem('wp.design', 'new');
-      localStorage.setItem('wp.settings', JSON.stringify({ seenDesignTip: true }));
+      localStorage.setItem('wp.settings', JSON.stringify({ welcomeDismissed: true }));
     });
     errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
