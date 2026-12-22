@@ -115,7 +115,7 @@ const SCREENS: Screen[] = [
 
 test.beforeEach(async ({ context }) => {
   await stubExternalAssets(context);
-  // The season page's "Try the new design" banner isn't in the baselines; hide it so they still hold
+  // The classic pages' "Try the new design" banner isn't in the baselines; hide it so they still hold
   await context.addInitScript(() => {
     document.addEventListener('DOMContentLoaded', () => {
       const style = document.createElement('style');

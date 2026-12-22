@@ -3,6 +3,7 @@ import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import DesignBanner from '@/components/common/DesignBanner.vue'
 import SiteHeader from '@/components/common/SiteHeader.vue'
 import PoolHistory from '@/components/pool/PoolHistory.vue'
 import { usePool } from '@/composables/usePool'
@@ -67,6 +68,12 @@ onMounted(() => {
 
 <template>
   <SiteHeader>
+    <template #top>
+      <DesignBanner
+        :path="`/pools/${route.params.slug}`"
+        closed-detail="You can still try the new design (beta) from the menu (☰) on any season's page."
+      />
+    </template>
     <template #left>
       <Button
         icon="pi pi-home"
