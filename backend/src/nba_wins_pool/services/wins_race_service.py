@@ -128,19 +128,28 @@ class WinsRaceService:
         date_roster_index = pd.MultiIndex.from_product([all_dates, ordered_rosters], names=["date", "roster"])
         date_roster_df = pd.DataFrame(index=date_roster_index).reset_index()
 
-        timeseries_df = date_roster_df
-        for result, roster_col in [("wins", "winning_roster"), ("losses", "losing_roster")]:
-            # Undrafted teams' games drop out here: Undrafted has no rows to join
-            daily = (
-                completed_games.groupby(["date", roster_col])
-                .size()
-                .reset_index(name=f"daily_{result}")
-                .rename(columns={roster_col: "roster"})
-            )
-            timeseries_df = timeseries_df.merge(daily, on=["date", "roster"], how="left")
-        timeseries_df = timeseries_df.fillna(0).sort_values(["roster", "date"])
-        for result in ["wins", "losses"]:
-            timeseries_df[result] = timeseries_df.groupby("roster")[f"daily_{result}"].cumsum().astype(int)
+        daily_wins = (
+            drafted_games.groupby(["date", "winning_roster"])
+            .size()
+            .reset_index(name="daily_wins")
+            .rename(columns={"winning_roster": "roster"})
+        )
+        daily_losses = (
+            completed_games[completed_games["losing_roster"] != UNDRAFTED_ROSTER_NAME]
+            .groupby(["date", "losing_roster"])
+            .size()
+            .reset_index(name="daily_losses")
+            .rename(columns={"losing_roster": "roster"})
+        )
+
+        timeseries_df = (
+            date_roster_df.merge(daily_wins, on=["date", "roster"], how="left")
+            .merge(daily_losses, on=["date", "roster"], how="left")
+            .fillna(0)
+        )
+        timeseries_df = timeseries_df.sort_values(["roster", "date"])
+        timeseries_df["wins"] = timeseries_df.groupby("roster")["daily_wins"].cumsum().astype(int)
+        timeseries_df["losses"] = timeseries_df.groupby("roster")["daily_losses"].cumsum().astype(int)
 
         if auction_date:
             timeseries_df = timeseries_df[timeseries_df["date"] >= auction_date]
