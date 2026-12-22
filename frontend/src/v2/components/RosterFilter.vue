@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** "Rosters ▾" button: pick which rosters' games to show. None picked means everyone's. */
 import { ref } from 'vue'
+import { chipClass } from '@/v2/utils/ui'
 import Checkbox from 'primevue/checkbox'
 import Popover from 'primevue/popover'
 
@@ -19,12 +20,8 @@ function toggle(name: string) {
 <template>
   <button
     type="button"
-    class="flex h-[30px] items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors sm:gap-1.5 sm:px-2.5"
-    :class="
-      selected.length
-        ? 'border-primary/50 bg-primary/10 text-primary'
-        : 'border-surface-700 bg-surface-800 text-surface-400 hover:border-surface-500 hover:text-surface-0'
-    "
+    class="flex items-center gap-1 max-sm:px-2 sm:gap-1.5"
+    :class="chipClass(selected.length > 0)"
     aria-haspopup="true"
     @click="popover?.toggle($event)"
   >

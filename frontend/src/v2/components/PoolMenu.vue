@@ -21,6 +21,10 @@ import { usePools } from '@/composables/usePools'
 import { usePoolSeasons } from '@/composables/usePoolSeasons'
 import type { AuctionCreate, AuctionUpdate, PoolUpdate } from '@/types/pool'
 import { usePoolContext } from '@/v2/composables/usePoolContext'
+import { useStarredPools } from '@/v2/composables/useStarredPools'
+import { HOME } from '@/v2/utils/icons'
+import { chipClass } from '@/v2/utils/ui'
+import AppIcon from './AppIcon.vue'
 import MenuGroup from './MenuGroup.vue'
 import MenuRow from './MenuRow.vue'
 
@@ -42,6 +46,7 @@ function confirmReset() {
 }
 const { slug, season, page, pageError, pageLoading, setQuery, reload } = usePoolContext()
 const { updatePool } = usePools()
+const { isStarred, toggleStar, isHome, toggleHome } = useStarredPools()
 const { updatePoolSeason, createPoolSeason } = usePoolSeasons()
 const { createAuction } = useAuctions()
 
@@ -224,19 +229,43 @@ async function openRosters() {
     v-model:visible="visible"
     dismissable
     position="right"
-    :pt="{ header: { class: '!items-start' } }"
+    :pt="{ header: { class: '!pb-2' } }"
   >
-    <!-- The pool's name shares the top row with the close button -->
+    <!-- The top row: the pool's star and home (as in the pool picker), then the close button -->
     <template #header>
-      <div class="min-w-0">
+      <div class="flex gap-2">
+        <button
+          type="button"
+          class="flex items-center gap-1.5"
+          :class="chipClass(isStarred(slug))"
+          :aria-pressed="isStarred(slug)"
+          @click="toggleStar(slug)"
+        >
+          <i :class="isStarred(slug) ? 'pi pi-star-fill' : 'pi pi-star'" class="text-[11px]"></i>
+          {{ isStarred(slug) ? 'Starred' : 'Star' }}
+        </button>
+        <!-- Making a pool home stars it too -->
+        <button
+          type="button"
+          class="flex items-center gap-1.5"
+          :class="chipClass(isHome(slug))"
+          :aria-pressed="isHome(slug)"
+          :title="isHome(slug) ? 'Opening the site lands here' : undefined"
+          @click="toggleHome(slug)"
+        >
+          <AppIcon :icon="HOME" :filled="isHome(slug)" :stroke="2.1" class="text-[13px]" />
+          {{ isHome(slug) ? 'Home pool' : 'Make home' }}
+        </button>
+      </div>
+    </template>
+    <div class="flex min-h-full flex-col gap-5">
+      <div>
         <p class="text-2xl font-extrabold leading-tight text-primary">
           {{ pool?.name || overview?.name }}
         </p>
         <p class="italic">{{ season }}</p>
-        <p v-if="description" class="line-clamp-2 text-sm text-surface-400">{{ description }}</p>
+        <p v-if="description" class="text-sm text-surface-400">{{ description }}</p>
       </div>
-    </template>
-    <div class="flex min-h-full flex-col gap-5">
       <MenuGroup>
         <MenuRow
           icon="pi pi-clipboard"

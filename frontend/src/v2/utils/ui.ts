@@ -38,5 +38,16 @@ export const fillPt = { root: 'h-full', body: 'p-0 h-full', content: 'h-full' }
 /** A small-caps label: a section in a card, a table's column heads, a tile's caption. */
 export const labelClass = 'text-[11px] font-semibold uppercase tracking-wide text-surface-400'
 
+/**
+ * A toggle chip (the roster filter, the menu's star and home): outlined grey when off, green when on.
+ * Add the layout (`flex items-center gap-…`) where it's used.
+ */
+export const chipClass = (on: boolean) => [
+  'h-[30px] rounded-lg border px-2.5 text-xs font-medium transition-colors',
+  on
+    ? 'border-primary/50 bg-primary/10 text-primary'
+    : 'border-surface-700 bg-surface-800 text-surface-400 hover:border-surface-500 hover:text-surface-0',
+]
+
 /** A roster or team with no colour of its own (zinc 500). */
 export const NEUTRAL_COLOR = '#71717a'
