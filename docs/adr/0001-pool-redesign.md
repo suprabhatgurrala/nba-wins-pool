@@ -15,7 +15,7 @@ A pool's season was one long page. It held the leaderboard, today's games, chart
 - **Choice per browser:** each browser stores its design in `localStorage` (`wp.design`), and the router picks that design's pages at startup (`frontend/src/router/poolRoutes.ts`).
 - **Classic stays the default:**
   - classic shows a dismissible "Try the new design (beta)" banner on the pool and season pages, and the season menu has the same switch;
-  - the new design opens with a one-time welcome: how to go back ("Switch to the classic design" in the menu), star and home pools, and auto-pin a roster's games.
+  - the new design opens with a one-time welcome: star and home pools, auto-pinning a roster's games, how to go back ("Switch to the classic design" in the menu), and that it is still changing.
 - **New addresses:**
   - `/pools/:slug` (Overview), `/games`, `/games/:gameId`, `/stats`, `/pool` and `/participant/:name`;
   - classic's `/pools/:slug/season/:season` redirects to the Overview with `?season=`;

@@ -31,7 +31,7 @@ const SETTINGS = {
   /** The leaderboard shows the changes on Sim and Win % (its +/- button). */
   showChanges: false,
   /** The new design's welcome was closed in this browser. */
-  seenDesignTip: false,
+  welcomeDismissed: false,
   /** The classic pages' "Try the new design" banner was closed. */
   hideDesignBanner: false,
 }
