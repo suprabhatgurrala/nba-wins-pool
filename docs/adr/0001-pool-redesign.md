@@ -41,6 +41,7 @@ The new design lives in `frontend/src/v2/` (`views`, `components`, `composables`
 **Shell** (`PoolShell.vue`)
 - The header has Share, the pool picker and the season picker.
   - The pool picker stars pools and sets a home pool. Each pool lists its seasons, and any season opens directly.
+  - The menu can star the pool you're on and make it home, without opening the picker.
   - Switching pools keeps the tab, and the season when the other pool has it.
 - A past season is treated as finished: ranges start on All, and Win % is settled (100% for the champion, 0% for the rest).
 - Tabs: Overview, Games, Stats and Pool.
@@ -114,7 +115,8 @@ Everything is computed from data the pool already loads (`v2/utils/insights.ts`)
 | --- | --- |
 | <img src="0001-pool-redesign/menu-phone.png" width="300"> | <img src="0001-pool-redesign/menu-desktop.png" width="600"> |
 
-- **Header:** the pool name, season and description, as in classic, beside the close button.
+- **Top row:** "Star" and "Make home" for this pool, the same as in the pool picker, beside the close button.
+- **Below it:** the pool name, season and description, as in classic.
 - **Groups of rows:**
   - the rules, open to start;
   - the season's auction, with its status, and loading its rosters;
