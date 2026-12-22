@@ -30,7 +30,7 @@ export const homePoolSlug = useLocalStorage<string | null>(`${KEY}.homePool`, nu
 const SETTINGS = {
   /** The leaderboard shows the changes on Sim and Win % (its +/- button). */
   showChanges: false,
-  /** The new design has told this browser, once, that it can switch back from the menu. */
+  /** The new design's welcome was closed in this browser. */
   seenDesignTip: false,
   /** The classic pages' "Try the new design" banner was closed. */
   hideDesignBanner: false,
