@@ -9,7 +9,7 @@ import type { RosterRow } from '@/types/leaderboard'
 import type { WinProbabilityHistory } from '@/types/winProbabilityHistory'
 import { CHART_RANGES, formatWinPct, rangeSpan, currentWinProbabilities } from '@/v2/utils/range'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
-import { useLineLabels } from '@/v2/composables/useLineLabels'
+import { useExperiment } from '@/v2/composables/useExperiment'
 import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
@@ -26,7 +26,7 @@ const props = defineProps<{
 
 const range = useChartRange()
 const highlighted = ref(new Set<string>())
-const lineLabels = useLineLabels('winProbability')
+const lineLabels = useExperiment('winProbabilityLabels')
 
 const { rosterColor } = usePoolContext()
 

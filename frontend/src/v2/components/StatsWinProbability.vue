@@ -19,8 +19,7 @@ import {
 import { rankedRosters } from '@/v2/utils/insights'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
 import { AREA, LINES, PIE } from '@/v2/utils/icons'
-import { extraViews } from '@/v2/utils/prefs'
-import { useLineLabels } from '@/v2/composables/useLineLabels'
+import { useExperiment } from '@/v2/composables/useExperiment'
 import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
@@ -42,9 +41,7 @@ const VIEWS: { value: View; label: string; icon: string }[] = [
   { value: 'area', label: 'Area', icon: AREA },
   { value: 'lines', label: 'Lines', icon: LINES },
 ]
-const views = computed(() =>
-  VIEWS.filter((v) => v.value !== 'area' || extraViews.value.includes('winProbabilityArea')),
-)
+const views = computed(() => VIEWS.filter((v) => v.value !== 'area' || showArea.value))
 const picked = ref<View>('pie')
 /** Turning the area off while on it goes back to the pie. */
 const view = computed<View>({
@@ -53,7 +50,8 @@ const view = computed<View>({
 })
 const range = useChartRange()
 const highlighted = ref(new Set<string>())
-const lineLabels = useLineLabels('winProbability')
+const lineLabels = useExperiment('winProbabilityLabels')
+const showArea = useExperiment('winProbabilityArea')
 
 const { rosterColor: colorOf } = usePoolContext()
 

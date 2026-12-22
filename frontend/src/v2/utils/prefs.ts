@@ -23,11 +23,6 @@ export const starredSlugs = useLocalStorage<string[]>(`${KEY}.starredPools`, [])
 /** The home pool, by slug: opening the site lands here. Only a starred pool can be home. */
 export const homePoolSlug = useLocalStorage<string | null>(`${KEY}.homePool`, null)
 
-/** The line charts that can name their lines at the right end. */
-export type LabelledChart = 'winProbability' | 'winsRace'
-/** Chart views that are off by default: Win Probability's area and the Wins Race's last place. */
-export type ExtraView = 'winProbabilityArea' | 'winsRaceLast'
-
 /**
  * View toggles, one stored object for all pages. Add a toggle here with its default; a browser that
  * saved the object before the toggle existed gets the default.
@@ -35,10 +30,6 @@ export type ExtraView = 'winProbabilityArea' | 'winsRaceLast'
 const SETTINGS = {
   /** The leaderboard shows the changes on Sim and Win % (its +/- button). */
   showChanges: false,
-  /** Line labels switched on or off by chart; one not here follows the screen (`useLineLabels`). */
-  lineLabels: {} as Partial<Record<LabelledChart, boolean>>,
-  /** Chart views left out of the Stats tab's selectors unless turned on. */
-  extraViews: [] as ExtraView[],
   /** The new design has told this browser, once, that it can switch back from the menu. */
   seenDesignTip: false,
   /** The classic season page's "Try the new design" banner was closed. */
@@ -58,8 +49,20 @@ export function setting<K extends keyof Settings>(key: K): WritableComputedRef<S
 }
 
 export const showChanges = setting('showChanges')
-export const lineLabels = setting('lineLabels')
-export const extraViews = setting('extraViews')
+
+/**
+ * The menu's experiments switched on or off in this browser, one key each. One that isn't here has its
+ * default (`useExperiment`).
+ */
+export type Experiment =
+  | 'winProbabilityLabels'
+  | 'winProbabilityArea'
+  | 'winsRaceLabels'
+  | 'winsRaceLast'
+export const experiments = useLocalStorage<Partial<Record<Experiment, boolean>>>(
+  `${KEY}.experiments`,
+  {},
+)
 
 /**
  * Pinned game cards: they sort to the front of the games strip. Pins belong to a pool, since its

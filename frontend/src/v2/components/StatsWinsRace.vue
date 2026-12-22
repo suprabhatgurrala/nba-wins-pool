@@ -9,8 +9,7 @@ import { CHART_RANGES, rangeSpan } from '@/v2/utils/range'
 import { rankedRosters } from '@/v2/utils/insights'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
 import { LINE_OVER_FLOOR, LINES } from '@/v2/utils/icons'
-import { extraViews } from '@/v2/utils/prefs'
-import { useLineLabels } from '@/v2/composables/useLineLabels'
+import { useExperiment } from '@/v2/composables/useExperiment'
 import CardHeader from './CardHeader.vue'
 import ChangesIcon from './ChangesIcon.vue'
 import RangePicker from './RangePicker.vue'
@@ -29,7 +28,8 @@ const props = defineProps<{
 
 const range = useChartRange()
 const highlighted = ref(new Set<string>())
-const lineLabels = useLineLabels('winsRace')
+const lineLabels = useExperiment('winsRaceLabels')
+const showLast = useExperiment('winsRaceLast')
 
 const ranked = computed(() => rankedRosters(props.roster))
 const { rosterColor } = usePoolContext()
@@ -40,7 +40,7 @@ const PlusMinusIcon = () => h(ChangesIcon, { signs: true })
 const hasLosses = computed(() => props.data?.data.some((d) => d.losses != null) ?? false)
 const views = computed<{ value: View; label: string; icon: string | Component }[]>(() => [
   ...(hasLosses.value ? [{ value: 'even' as const, label: '.500', icon: PlusMinusIcon }] : []),
-  ...(extraViews.value.includes('winsRaceLast')
+  ...(showLast.value
     ? [{ value: 'last' as const, label: 'Last place', icon: LINE_OVER_FLOOR }]
     : []),
   { value: 'total', label: 'Total wins', icon: LINES },

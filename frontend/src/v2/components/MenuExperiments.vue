@@ -7,52 +7,35 @@ const open = ref(false)
 
 <script setup lang="ts">
 /**
- * The menu's "Experiments": switches for things still being tried out, by category, folded under
- * its heading. To add one, add it
- * to `CATEGORIES` and to its type in prefs.ts. Rows use the icon of the card they change.
+ * The menu's "Experiments": switches for things still being tried out, by category, folded under its
+ * heading (see `useExperiment` to add one). Rows use the icon of the card they change.
  */
-import { computed, nextTick, type WritableComputedRef } from 'vue'
+import { nextTick } from 'vue'
 import ToggleSwitch from 'primevue/toggleswitch'
-import { useLineLabels } from '@/v2/composables/useLineLabels'
-import { extraViews, type ExtraView } from '@/v2/utils/prefs'
+import { useExperiment } from '@/v2/composables/useExperiment'
+import type { Experiment } from '@/v2/utils/prefs'
 import { FLASK } from '@/v2/utils/icons'
 import { labelClass } from '@/v2/utils/ui'
 import AppIcon from './AppIcon.vue'
 import MenuGroup from './MenuGroup.vue'
 import MenuRow from './MenuRow.vue'
 
-interface Experiment {
-  title: string
-  icon: string
-  on: WritableComputedRef<boolean>
-}
-
 const WIN_PROBABILITY = 'pi pi-chart-bar'
 const WINS_RACE = 'pi pi-chart-line'
 
-const extraView = (view: ExtraView) =>
-  computed<boolean>({
-    get: () => extraViews.value.includes(view),
-    set: (on) =>
-      (extraViews.value = [...extraViews.value.filter((v) => v !== view), ...(on ? [view] : [])]),
-  })
-
-const CATEGORIES: { title: string; items: Experiment[] }[] = [
+const item = (name: Experiment, title: string, icon: string) => ({
+  title,
+  icon,
+  on: useExperiment(name),
+})
+const CATEGORIES = [
   {
     title: 'Charts',
     items: [
-      {
-        title: 'Win Probability labels',
-        icon: WIN_PROBABILITY,
-        on: useLineLabels('winProbability'),
-      },
-      {
-        title: 'Win Probability area',
-        icon: WIN_PROBABILITY,
-        on: extraView('winProbabilityArea'),
-      },
-      { title: 'Wins Race labels', icon: WINS_RACE, on: useLineLabels('winsRace') },
-      { title: 'Wins Race last place', icon: WINS_RACE, on: extraView('winsRaceLast') },
+      item('winProbabilityLabels', 'Win Probability labels', WIN_PROBABILITY),
+      item('winProbabilityArea', 'Win Probability area', WIN_PROBABILITY),
+      item('winsRaceLabels', 'Wins Race labels', WINS_RACE),
+      item('winsRaceLast', 'Wins Race last place', WINS_RACE),
     ],
   },
 ]
