@@ -9,6 +9,7 @@ import type { RosterRow } from '@/types/leaderboard'
 import type { WinProbabilityHistory } from '@/types/winProbabilityHistory'
 import { CHART_RANGES, formatWinPct, rangeSpan, currentWinProbabilities } from '@/v2/utils/range'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
+import { useExperiment } from '@/v2/composables/useExperiment'
 import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
@@ -25,6 +26,7 @@ const props = defineProps<{
 
 const range = useChartRange()
 const highlighted = ref(new Set<string>())
+const lineLabels = useExperiment('winProbabilityLabels')
 
 const { rosterColor } = usePoolContext()
 
@@ -45,6 +47,8 @@ const lines = computed<ChartLine[]>(() => {
     }))
     .sort((a, b) => (current.value.get(b.name) ?? 0) - (current.value.get(a.name) ?? 0))
 })
+
+const formatPercent = (v: number) => `${v.toFixed(1)}%`
 
 const chips = computed(() =>
   lines.value.map((l) => {
@@ -75,9 +79,10 @@ const chips = computed(() =>
         :lines="lines"
         :highlighted="highlighted"
         :span="rangeSpan(range)"
-        :format-value="(v) => `${v.toFixed(1)}%`"
+        :format-value="formatPercent"
         :format-axis-value="(v) => `${Math.round(v)}%`"
         :y-step="10"
+        :end-label="lineLabels ? formatPercent : undefined"
         hourly
       />
       <RosterChips v-model="highlighted" :chips="chips" />

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * Win Probability for the Stats tab: a pie (now, with the change over the range), stacked area and
- * lines (both over the range). Roster chips beside the pie and under the plots highlight a roster
- * across all three. It opens on the pie, and the card takes the height of the view shown.
+ * Win Probability for the Stats tab: a pie (now, with the change over the range) and lines (over the
+ * range), plus a stacked area when that experiment is on. Roster chips beside the pie and under the
+ * plots highlight a roster across all three. It opens on the pie, and the card takes the height of the
+ * view shown.
  */
 import { computed, ref } from 'vue'
 import type { RosterRow } from '@/types/leaderboard'
@@ -18,6 +19,8 @@ import {
 } from '@/v2/utils/range'
 import { rankedRosters } from '@/v2/utils/insights'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
+import { useChartView } from '@/v2/composables/useChartView'
+import { useExperiment } from '@/v2/composables/useExperiment'
 import { AREA, LINES, PIE } from '@/v2/utils/icons'
 import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
@@ -40,7 +43,10 @@ const VIEWS: { value: View; label: string; icon: string }[] = [
   { value: 'area', label: 'Area', icon: AREA },
   { value: 'lines', label: 'Lines', icon: LINES },
 ]
-const view = ref<View>('pie')
+const lineLabels = useExperiment('winProbabilityLabels')
+const showArea = useExperiment('winProbabilityAreaChart')
+const views = computed(() => VIEWS.filter((v) => v.value !== 'area' || showArea.value))
+const view = useChartView(views)
 const range = useChartRange()
 const highlighted = ref(new Set<string>())
 
@@ -147,6 +153,8 @@ const lines = computed<ChartLine[]>(() => {
     .sort((a, b) => (current.value.get(b.name) ?? 0) - (current.value.get(a.name) ?? 0))
 })
 
+const formatPercent = (v: number) => `${v.toFixed(1)}%`
+
 const chips = computed(() =>
   lines.value.map((l) => ({
     name: l.name,
@@ -167,7 +175,7 @@ const chips = computed(() =>
       </template>
       <div class="flex shrink-0 items-center gap-1.5">
         <template v-if="hasSeries">
-          <SegmentedControl v-model="view" :options="VIEWS" aria-label="Chart view" />
+          <SegmentedControl v-model="view" :options="views" aria-label="Chart view" />
           <RangePicker v-model="range" :options="CHART_RANGES" />
         </template>
       </div>
@@ -238,11 +246,12 @@ const chips = computed(() =>
         :lines="lines"
         :highlighted="highlighted"
         :span="rangeSpan(range)"
-        :format-value="(v) => `${v.toFixed(1)}%`"
+        :format-value="formatPercent"
         :format-axis-value="(v) => `${Math.round(v)}%`"
         :stacked="view === 'area'"
         :y-max="view === 'area' ? 100 : undefined"
         :y-step="view === 'area' ? 25 : 10"
+        :end-label="lineLabels && view === 'lines' ? formatPercent : undefined"
         hourly
       />
       <RosterChips v-model="highlighted" :chips="chips" />

@@ -7,11 +7,11 @@
  */
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { useMediaQuery } from '@vueuse/core'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import CreatePoolDialog from '@/components/pool/CreatePoolDialog.vue'
 import { getCurrentSeason } from '@/utils/season'
+import { useIsPhone } from '@/v2/composables/useIsPhone'
 import { useStarredPools } from '@/v2/composables/useStarredPools'
 import { shortSeason } from '@/v2/utils/format'
 import { HOME } from '@/v2/utils/icons'
@@ -35,7 +35,7 @@ const props = defineProps<{
 const visible = defineModel<boolean>('visible', { required: true })
 
 const router = useRouter()
-const isPhone = useMediaQuery('(max-width: 639px)')
+const isPhone = useIsPhone()
 const { isStarred, toggleStar, isHome, toggleHome } = useStarredPools()
 
 const pools = ref<PoolSummary[]>([])

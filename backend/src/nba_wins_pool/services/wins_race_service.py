@@ -53,7 +53,7 @@ class WinsRaceService:
         self.pool_season_service = pool_season_service
 
     async def get_wins_race(self, pool_id: UUID, season: SeasonStr) -> dict[str, Any]:
-        """Generate cumulative wins time series data for each roster."""
+        """Generate cumulative wins and losses time series data for each roster."""
         current = season == await self.nba_data_service.get_current_season_async()
         checked_at = await self.nba_data_service.get_live_checked_at(season)
         data = await result_cache.get(
@@ -134,15 +134,27 @@ class WinsRaceService:
             .reset_index(name="daily_wins")
             .rename(columns={"winning_roster": "roster"})
         )
+        daily_losses = (
+            completed_games[completed_games["losing_roster"] != UNDRAFTED_ROSTER_NAME]
+            .groupby(["date", "losing_roster"])
+            .size()
+            .reset_index(name="daily_losses")
+            .rename(columns={"losing_roster": "roster"})
+        )
 
-        timeseries_df = date_roster_df.merge(daily_wins, on=["date", "roster"], how="left").fillna(0)
+        timeseries_df = (
+            date_roster_df.merge(daily_wins, on=["date", "roster"], how="left")
+            .merge(daily_losses, on=["date", "roster"], how="left")
+            .fillna(0)
+        )
         timeseries_df = timeseries_df.sort_values(["roster", "date"])
         timeseries_df["wins"] = timeseries_df.groupby("roster")["daily_wins"].cumsum().astype(int)
+        timeseries_df["losses"] = timeseries_df.groupby("roster")["daily_losses"].cumsum().astype(int)
 
         if auction_date:
             timeseries_df = timeseries_df[timeseries_df["date"] >= auction_date]
 
-        result_data = timeseries_df[["date", "roster", "wins"]].to_dict("records")
+        result_data = timeseries_df[["date", "roster", "wins", "losses"]].to_dict("records")
 
         return {
             "data": result_data,

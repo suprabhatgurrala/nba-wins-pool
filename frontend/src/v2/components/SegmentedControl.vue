@@ -1,12 +1,14 @@
 <script setup lang="ts" generic="T extends string">
 /**
  * A compact joined toggle (one choice at a time), as in the redesign's range and view pickers. An
- * option shows its label, or its icon (from `v2/utils/icons`) with the label as its tooltip.
+ * option shows its label, or its icon (from `v2/utils/icons`, or an icon component) with the label as
+ * its tooltip.
  */
+import type { Component } from 'vue'
 import AppIcon from './AppIcon.vue'
 
 defineProps<{
-  options: { value: T; label: string; icon?: string }[]
+  options: { value: T; label: string; icon?: string | Component }[]
   ariaLabel: string
 }>()
 const model = defineModel<T>({ required: true })
@@ -33,7 +35,8 @@ const model = defineModel<T>({ required: true })
       "
       @click="model = o.value"
     >
-      <AppIcon v-if="o.icon" :icon="o.icon" :stroke="1.9" class="text-[15px]" />
+      <AppIcon v-if="typeof o.icon === 'string'" :icon="o.icon" :stroke="1.9" class="text-[15px]" />
+      <component :is="o.icon" v-else-if="o.icon" class="text-[15px]" />
       <template v-else>{{ o.label }}</template>
     </button>
   </div>
