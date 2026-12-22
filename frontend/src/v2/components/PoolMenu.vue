@@ -8,9 +8,10 @@
 import {
   autoPinRosters,
   extraCharts,
-  phoneChartLabels,
+  phoneLabels,
   resetSettings,
   switchDesign,
+  type LabelledChart,
 } from '@/v2/utils/prefs'
 import { useMediaQuery } from '@vueuse/core'
 import { useConfirm } from 'primevue/useconfirm'
@@ -44,6 +45,20 @@ const router = useRouter()
 /** The chart settings show only where they apply: the Stats tab, and the labels one only on phones. */
 const onStats = computed(() => route.name === 'v2-pool-stats')
 const isPhone = useMediaQuery('(max-width: 639px)')
+const LABELLED_CHARTS: { value: LabelledChart; label: string }[] = [
+  { value: 'winProbability', label: 'Win Probability' },
+  { value: 'winsRace', label: 'Wins Race' },
+]
+/** Line labels: on for every chart at first, then for the ones picked; picking none turns it off. */
+const lineLabels = computed<boolean>({
+  get: () => phoneLabels.value.length > 0,
+  set: (on) => (phoneLabels.value = on ? LABELLED_CHARTS.map((c) => c.value) : []),
+})
+function toggleLabels(chart: LabelledChart) {
+  phoneLabels.value = phoneLabels.value.includes(chart)
+    ? phoneLabels.value.filter((c) => c !== chart)
+    : [...phoneLabels.value, chart]
+}
 const confirm = useConfirm()
 
 function confirmReset() {
@@ -302,8 +317,26 @@ async function openRosters() {
       <MenuGroup v-if="onStats" label="Charts" note="(this browser only)">
         <MenuRow v-if="isPhone" as="div" icon="pi pi-tag" title="Line labels">
           <template #title><label for="chart-labels">Line labels</label></template>
-          <ToggleSwitch v-model="phoneChartLabels" input-id="chart-labels" class="shrink-0" />
+          <ToggleSwitch v-model="lineLabels" input-id="chart-labels" class="shrink-0" />
         </MenuRow>
+        <!-- Lined up under the row's title -->
+        <div
+          v-if="isPhone && lineLabels"
+          class="flex flex-wrap gap-2 pr-3 pb-3 pl-[52px]"
+          role="group"
+          aria-label="Charts with line labels"
+        >
+          <button
+            v-for="c in LABELLED_CHARTS"
+            :key="c.value"
+            type="button"
+            :class="chipClass(phoneLabels.includes(c.value))"
+            :aria-pressed="phoneLabels.includes(c.value)"
+            @click="toggleLabels(c.value)"
+          >
+            {{ c.label }}
+          </button>
+        </div>
         <MenuRow
           as="div"
           icon="pi pi-chart-line"

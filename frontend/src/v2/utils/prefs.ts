@@ -23,6 +23,9 @@ export const starredSlugs = useLocalStorage<string[]>(`${KEY}.starredPools`, [])
 /** The home pool, by slug: opening the site lands here. Only a starred pool can be home. */
 export const homePoolSlug = useLocalStorage<string | null>(`${KEY}.homePool`, null)
 
+/** The line charts that can name their lines at the right end. */
+export type LabelledChart = 'winProbability' | 'winsRace'
+
 /**
  * View toggles, one stored object for all pages. Add a toggle here with its default; a browser that
  * saved the object before the toggle existed gets the default.
@@ -30,8 +33,8 @@ export const homePoolSlug = useLocalStorage<string | null>(`${KEY}.homePool`, nu
 const SETTINGS = {
   /** The leaderboard shows the changes on Sim and Win % (its +/- button). */
   showChanges: false,
-  /** Charts name their lines on phones too, as they do on wider screens. */
-  phoneChartLabels: false,
+  /** The charts that name their lines on phones too, as they all do on wider screens. */
+  phoneLabels: [] as LabelledChart[],
   /** The Stats charts also offer Win Probability's area view and the Wins Race's last place view. */
   extraCharts: false,
   /** The new design has told this browser, once, that it can switch back from the menu. */
@@ -53,7 +56,7 @@ export function setting<K extends keyof Settings>(key: K): WritableComputedRef<S
 }
 
 export const showChanges = setting('showChanges')
-export const phoneChartLabels = setting('phoneChartLabels')
+export const phoneLabels = setting('phoneLabels')
 export const extraCharts = setting('extraCharts')
 
 /**

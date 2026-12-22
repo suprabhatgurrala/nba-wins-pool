@@ -119,7 +119,7 @@ Everything is computed from data the pool already loads (`v2/utils/insights.ts`)
 - **Below it:** the pool name, season and description, as in classic.
 - **Groups of rows:**
   - the rules, open to start;
-  - on the Stats tab, "Charts (this browser only)": the extra charts and, on phones, line labels;
+  - on the Stats tab, "Charts (this browser only)": the extra charts and, on phones, which charts have line labels;
   - the season's auction, with its status, and loading its rosters;
   - "Manage": editing the pool, rosters and creating a season;
   - "Site settings (this browser only)": auto-pin, "Reset site settings" and the switch back to classic.

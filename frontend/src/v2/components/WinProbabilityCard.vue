@@ -9,6 +9,7 @@ import type { RosterRow } from '@/types/leaderboard'
 import type { WinProbabilityHistory } from '@/types/winProbabilityHistory'
 import { CHART_RANGES, formatWinPct, rangeSpan, currentWinProbabilities } from '@/v2/utils/range'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
+import { phoneLabels } from '@/v2/utils/prefs'
 import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
@@ -79,6 +80,7 @@ const chips = computed(() =>
         :format-axis-value="(v) => `${Math.round(v)}%`"
         :y-step="10"
         :end-label="(v) => `${v.toFixed(1)}%`"
+        :phone-labels="phoneLabels.includes('winProbability')"
         hourly
       />
       <RosterChips v-model="highlighted" :chips="chips" />

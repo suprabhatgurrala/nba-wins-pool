@@ -19,7 +19,7 @@ import {
 import { rankedRosters } from '@/v2/utils/insights'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
 import { AREA, LINES, PIE } from '@/v2/utils/icons'
-import { extraCharts } from '@/v2/utils/prefs'
+import { extraCharts, phoneLabels } from '@/v2/utils/prefs'
 import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
@@ -251,6 +251,7 @@ const chips = computed(() =>
         :y-max="view === 'area' ? 100 : undefined"
         :y-step="view === 'area' ? 25 : 10"
         :end-label="view === 'lines' ? (v) => `${v.toFixed(1)}%` : undefined"
+        :phone-labels="phoneLabels.includes('winProbability')"
         hourly
       />
       <RosterChips v-model="highlighted" :chips="chips" />
