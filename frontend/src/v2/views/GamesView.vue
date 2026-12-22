@@ -6,7 +6,8 @@
  * fetched on their own.
  */
 import { cardClass } from '@/v2/utils/ui'
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
+import { useNow } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import Card from 'primevue/card'
 import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
@@ -21,12 +22,10 @@ import { usePoolContext } from '@/v2/composables/usePoolContext'
 
 const route = useRoute()
 const router = useRouter()
-const { slug, season, todayGames, leaderboard, liveLoaded, liveError } = usePoolContext()
+const { slug, season, todayGames, leaderboard, liveLoaded, liveError, links } = usePoolContext()
 const { roster, team, lastUpdated } = leaderboard
 
-const now = ref(new Date())
-const tick = setInterval(() => (now.value = new Date()), 10_000)
-onUnmounted(() => clearInterval(tick))
+const now = useNow({ interval: 10_000 })
 
 /** Games for a date other than the live one. */
 const other = useTodayGames()
@@ -216,13 +215,7 @@ const stepClass =
             :key="game.game_id"
             :game="game"
             :fact="facts.get(game.game_id)"
-            :slug="slug"
-            :season="season"
-            :to="{
-              name: 'v2-pool-game',
-              params: { slug, gameId: game.game_id },
-              query: route.query,
-            }"
+            :to="links.game(game.game_id, route.query)"
           />
         </div>
       </template>

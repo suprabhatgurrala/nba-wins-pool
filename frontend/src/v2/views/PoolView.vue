@@ -12,44 +12,37 @@ import {
   tileClass,
   tileLinkHover,
 } from '@/v2/utils/ui'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Card from 'primevue/card'
 import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
 import AppIcon from '@/v2/components/AppIcon.vue'
+import CardHeader from '@/v2/components/CardHeader.vue'
 import ChampionBanner from '@/v2/components/ChampionBanner.vue'
 import SortHeader from '@/v2/components/SortHeader.vue'
 import TrophyIcon from '@/v2/components/TrophyIcon.vue'
-import { rankedRosters } from '@/v2/utils/insights'
-import { poolColors, shortSeason, type Career } from '@/v2/utils/poolArchive'
+import { podium, poolColors, type Career } from '@/v2/utils/poolArchive'
+import { formatRecord as record, shortSeason } from '@/v2/utils/format'
 import { deltaClass, formatDelta } from '@/v2/utils/range'
 import { usePoolArchive } from '@/v2/composables/usePoolArchive'
 import { usePoolContext } from '@/v2/composables/usePoolContext'
+import { useSort } from '@/v2/composables/useSort'
 
-const { slug, season, currentSeason, leaderboard } = usePoolContext()
+const { slug, season, links, rosterNames } = usePoolContext()
 const archive = usePoolArchive(slug)
 const { champions, seasons, careers, records, error, loading, normalized, baselineTeams } = archive
 
-const ranked = computed(() => rankedRosters(leaderboard.roster.value ?? []))
 const colors = computed(() =>
   poolColors(
-    ranked.value.map((r) => r.name),
+    rosterNames.value,
     careers.value.map((c) => c.name),
   ),
 )
 const colorOf = (name: string) => colors.value.get(name) ?? NEUTRAL_COLOR
 
-/** A season, staying on the Pool tab: the current season keeps a bare URL. */
-const seasonLink = (s: string) => ({
-  name: 'v2-pool-pool',
-  params: { slug: slug.value },
-  query: s === currentSeason ? {} : { season: s },
-})
-const rosterLink = (name: string) => ({
-  name: 'v2-pool-roster',
-  params: { slug: slug.value, name },
-  query: season.value === currentSeason ? {} : { season: season.value },
-})
+/** A season, staying on the Pool tab. */
+const seasonLink = (s: string) => links.tab('v2-pool-pool', s)
+const rosterLink = (name: string) => links.roster(name)
 
 type SortKey =
   | 'seasons_played'
@@ -57,27 +50,25 @@ type SortKey =
   | 'average_finish'
   | 'average_wins'
   | 'versusProjection'
-const sortKey = ref<SortKey>('average_wins')
-const sortDesc = ref(true)
-function sortBy(key: SortKey) {
-  if (sortKey.value === key) sortDesc.value = !sortDesc.value
-  else {
-    sortKey.value = key
-    // A lower average finish is better, so it starts ascending
-    sortDesc.value = key !== 'average_finish'
-  }
-}
+const {
+  sort,
+  toggle: sortBy,
+  dirOf: sortDir,
+} = useSort<SortKey>({
+  // Most average wins first, until a header is tapped
+  initial: { key: 'average_wins', dir: 'desc' },
+  // A lower average finish is better, so it starts ascending
+  firstDir: (key) => (key === 'average_finish' ? 'asc' : 'desc'),
+})
 const sortedCareers = computed(() => {
-  const val = (c: Career) => c[sortKey.value] ?? (sortDesc.value ? -Infinity : Infinity)
+  const { key, dir } = sort.value!
+  const desc = dir === 'desc'
+  const val = (c: Career) => c[key] ?? (desc ? -Infinity : Infinity)
   return [...careers.value].sort((a, b) => {
     const d = (val(a) as number) - (val(b) as number)
-    return (sortDesc.value ? -d : d) || a.name.localeCompare(b.name)
+    return (desc ? -d : d) || a.name.localeCompare(b.name)
   })
 })
-
-const record = (w: number, l: number) => `${w}-${l}`
-/** A top-three rank as a trophy place. */
-const podium = (rank: number | null) => Math.min(3, Math.max(1, rank ?? 3)) as 1 | 2 | 3
 </script>
 
 <template>
@@ -128,10 +119,7 @@ const podium = (rank: number | null) => Math.min(3, Math.max(1, rank ?? 3)) as 1
         :pt="cardPt"
       >
         <template #header>
-          <div class="flex items-center gap-2">
-            <i class="pi pi-star text-surface-400"></i>
-            <p class="text-sm font-semibold">Highlights</p>
-          </div>
+          <CardHeader icon="pi pi-star" title="Highlights" />
         </template>
         <template #content>
           <!-- A sideways scroller on phones; wide screens share the row between the tiles, so all fit -->
@@ -184,10 +172,7 @@ const podium = (rank: number | null) => Math.min(3, Math.max(1, rank ?? 3)) as 1
         <!-- Seasons, each with its top three -->
         <Card v-if="seasons.length" :class="[cardClass, 'order-5 min-w-0']" :pt="cardPt">
           <template #header>
-            <div class="flex items-center gap-2">
-              <i class="pi pi-history text-surface-400"></i>
-              <p class="text-sm font-semibold">Seasons</p>
-            </div>
+            <CardHeader icon="pi pi-history" title="Seasons" />
           </template>
           <template #content>
             <ul class="px-4 pb-1">
@@ -256,10 +241,7 @@ const podium = (rank: number | null) => Math.min(3, Math.max(1, rank ?? 3)) as 1
       <div class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
         <Card v-if="careers.length" :class="[cardClass, 'order-2 min-w-0']" :pt="cardPt">
           <template #header>
-            <div class="flex items-center gap-2">
-              <i class="pi pi-id-card text-surface-400"></i>
-              <p class="text-sm font-semibold">Careers</p>
-            </div>
+            <CardHeader icon="pi pi-id-card" title="Careers" />
           </template>
           <template #content>
             <div class="mt-2 overflow-x-auto">
@@ -286,7 +268,7 @@ const podium = (rank: number | null) => Math.min(3, Math.max(1, rank ?? 3)) as 1
                           class="uppercase tracking-wide"
                           :full="label"
                           :short="short"
-                          :dir="sortKey === key ? (sortDesc ? 'desc' : 'asc') : null"
+                          :dir="sortDir(key)"
                           @toggle="sortBy(key)"
                         />
                       </div>

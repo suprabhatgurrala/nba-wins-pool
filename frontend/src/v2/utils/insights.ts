@@ -3,6 +3,7 @@
  * already loads. Plain functions so they can be tested without the page.
  */
 import { LINE_COLORS } from '@/utils/chartColors'
+import { FLAME } from '@/v2/utils/icons'
 import type { RosterRow, TeamRow } from '@/types/leaderboard'
 
 /** Every chart and card gives a roster the same color: by name, alphabetically, as the charts do. */
@@ -132,19 +133,9 @@ export function projectionMoves(
   }
 }
 
-/** A flame (PrimeIcons has none), as an SVG path on a 24-unit grid, drawn with a stroke. */
-export const FLAME =
-  'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z'
-
-/** An up arrow and a down arrow with a slash between: the Overview's changes toggle, in one colour. */
-export const ARROWS_UP_DOWN =
-  'M6.75 10.125v-6.75M4.125 6 6.75 3.375 9.375 6M17.25 13.875v6.75M14.625 18l2.625 2.625L19.875 18M18.75 4.5 5.25 19.5'
-/** A line trending up. */
-export const TRENDING = 'M3 17l6-6 4 4 8-8M14 7h7v7'
-
 export interface Headline {
   key: string
-  /** A PrimeIcons class ("pi pi-trophy"), or an SVG path such as `FLAME`. */
+  /** A PrimeIcons class ("pi pi-trophy"), or an icon path from `v2/utils/icons` such as `FLAME`. */
   icon: string
   label: string
   /** The headline number, e.g. "45%". */
@@ -155,8 +146,10 @@ export interface Headline {
   arrow?: 'up' | 'down'
   /** The roster it's about, e.g. "Rishi". */
   who: string
-  /** The team it's about, if any, e.g. "LAL": shown before the roster with its color. */
+  /** The team it's about, if any, e.g. "LAL": shown with its logo before the roster's color. */
   team?: string
+  /** That team's logo URL. */
+  logo?: string
   /** The roster it's about, for its color. */
   roster: string | null
 }
@@ -209,6 +202,7 @@ export function headlines(
       value: `${hot[0].wins}-${hot[0].losses}`,
       who: hot[0].team.name,
       team: hot[0].team.abbreviation,
+      logo: hot[0].team.logo_url,
       roster: hot[0].team.name,
     })
   }
@@ -294,12 +288,12 @@ function winsAbovePrice(teams: TeamRow[]): { team: TeamRow; above: number }[] {
 }
 
 /** The drafted team furthest above what its price usually buys. */
-export function bestValue(teams: TeamRow[]): TeamRow | null {
+function bestValue(teams: TeamRow[]): TeamRow | null {
   return winsAbovePrice(teams)[0]?.team ?? null
 }
 
 /** The drafted team furthest below what its price usually buys. */
-export function biggestBust(teams: TeamRow[]): TeamRow | null {
+function biggestBust(teams: TeamRow[]): TeamRow | null {
   const ranked = winsAbovePrice(teams)
   return ranked[ranked.length - 1]?.team ?? null
 }
@@ -344,6 +338,7 @@ export function seasonHeadlines(
       unit: `W for $${t.auction_price}`,
       who: t.name,
       team: t.abbreviation,
+      logo: t.logo_url,
       roster: t.name,
     })
   }

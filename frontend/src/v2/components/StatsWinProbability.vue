@@ -4,22 +4,22 @@
  * lines (both over the range). Roster chips beside the pie and under the plots highlight a roster
  * across all three. It opens on the pie, and the card takes the height of the view shown.
  */
-import { NEUTRAL_COLOR } from '@/v2/utils/ui'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import type { RosterRow } from '@/types/leaderboard'
 import type { WinProbabilityHistory } from '@/types/winProbabilityHistory'
 import {
   CHART_RANGES,
   deltaClass,
   formatDelta,
-  DEFAULT_CHART_RANGE,
   formatWinPct,
   rangeSpan,
   winProbabilityDeltas,
-  type Range,
   currentWinProbabilities,
 } from '@/v2/utils/range'
-import { rankedRosters, rosterColors } from '@/v2/utils/insights'
+import { rankedRosters } from '@/v2/utils/insights'
+import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
+import { AREA, LINES, PIE } from '@/v2/utils/icons'
+import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
 import SegmentedControl from './SegmentedControl.vue'
@@ -32,31 +32,19 @@ const props = defineProps<{
   error: string | null
   /** The season is over: the winner has 100%, everyone else 0%. */
   finished?: boolean
-  /** The range to start on: All for a finished season. Changing it (a new season) resets the picker. */
-  defaultRange?: Range
 }>()
 
 type View = 'pie' | 'area' | 'lines'
 const VIEWS: { value: View; label: string; icon: string }[] = [
-  { value: 'pie', label: 'Pie', icon: 'M11 4a8 8 0 1 0 9 9h-9zM14.5 2.5a7 7 0 0 1 7 7h-7z' },
-  { value: 'area', label: 'Area', icon: 'M3 20h18M3 20v-6l5-4 4 3 4-6 5 3v10z' },
-  { value: 'lines', label: 'Lines', icon: 'M3 17l5-6 4 4 9-9' },
+  { value: 'pie', label: 'Pie', icon: PIE },
+  { value: 'area', label: 'Area', icon: AREA },
+  { value: 'lines', label: 'Lines', icon: LINES },
 ]
 const view = ref<View>('pie')
-const range = ref<Range>(props.defaultRange ?? DEFAULT_CHART_RANGE)
-watch(
-  () => props.defaultRange,
-  (r) => (range.value = r ?? DEFAULT_CHART_RANGE),
-)
+const range = useChartRange()
 const highlighted = ref(new Set<string>())
 
-const colors = computed(() =>
-  rosterColors([
-    ...rankedRosters(props.roster).map((r) => r.name),
-    ...(props.history?.rosters ?? []).map((r) => r.name),
-  ]),
-)
-const colorOf = (name: string) => colors.value.get(name) ?? NEUTRAL_COLOR
+const { rosterColor: colorOf } = usePoolContext()
 
 const current = computed(() => currentWinProbabilities(props.roster, props.history, props.finished))
 /** Without simulation runs only the pie has anything to show: no plot views, no range. */
@@ -171,20 +159,19 @@ const chips = computed(() =>
 <template>
   <div class="flex h-full flex-col">
     <!-- One line: phones shorten the title so both controls fit beside it -->
-    <div class="flex items-center justify-between gap-2 px-4 pt-3">
-      <div class="flex min-w-0 items-center gap-2">
-        <i class="pi pi-chart-bar text-surface-400"></i>
+    <CardHeader icon="pi pi-chart-bar" class="px-4 pt-3">
+      <template #title>
         <p class="truncate text-sm font-semibold">
           <span class="sm:hidden">Win %</span><span class="hidden sm:inline">Win Probability</span>
         </p>
-      </div>
+      </template>
       <div class="flex shrink-0 items-center gap-1.5">
         <template v-if="hasSeries">
           <SegmentedControl v-model="view" :options="VIEWS" aria-label="Chart view" />
           <RangePicker v-model="range" :options="CHART_RANGES" />
         </template>
       </div>
-    </div>
+    </CardHeader>
 
     <p v-if="error" class="p-4 text-sm text-red-500">⚠️ {{ error }}</p>
     <div v-else-if="loading && !history && !finished" class="py-8 text-center text-surface-400">

@@ -13,6 +13,9 @@ import InputText from 'primevue/inputtext'
 import CreatePoolDialog from '@/components/pool/CreatePoolDialog.vue'
 import { getCurrentSeason } from '@/utils/season'
 import { useStarredPools } from '@/v2/composables/useStarredPools'
+import { shortSeason } from '@/v2/utils/format'
+import { HOME } from '@/v2/utils/icons'
+import AppIcon from './AppIcon.vue'
 
 interface PoolSummary {
   id: string
@@ -63,7 +66,6 @@ watch(visible, (open) => {
 })
 
 /** A chip's label: 2024-25 as 24-25. */
-const shortSeason = (season: string) => season.replace(/^20(\d\d)-/, '$1-')
 
 /** A pool's seasons, newest first. */
 function seasonsOf(p: PoolSummary) {
@@ -207,19 +209,7 @@ const isViewing = (p: PoolSummary, s: string) =>
               @click.stop="toggleHome(p.slug)"
             >
               <!-- Filled when home, outlined otherwise -->
-              <svg
-                viewBox="0 0 16 16"
-                class="size-4"
-                stroke="currentColor"
-                stroke-width="1.4"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path
-                  d="M2.5 7.25 8 2.5l5.5 4.75V13.5H9.75v-3.5h-3.5v3.5H2.5z"
-                  :fill="isHome(p.slug) ? 'currentColor' : 'none'"
-                />
-              </svg>
+              <AppIcon :icon="HOME" :filled="isHome(p.slug)" :stroke="2.1" class="text-[16px]" />
             </button>
             <span v-if="p.slug === currentSlug" class="text-sm text-primary">Viewing</span>
             <span v-else class="text-sm text-surface-400"

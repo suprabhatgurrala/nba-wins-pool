@@ -4,7 +4,7 @@ import { formatUTCTime } from '@/utils/time'
 import { autoPinRosters, pinChoice, setPinChoice } from './prefs'
 
 /** Whether the pool's auto-pinned roster owns either team. */
-export function isAutoPinned(pool: string, game: TodayGame): boolean {
+function isAutoPinned(pool: string, game: TodayGame): boolean {
   const roster = autoPinRosters.value[pool]
   return !!roster && (game.home_owner === roster || game.away_owner === roster)
 }

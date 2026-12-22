@@ -16,6 +16,8 @@ import BaseScalableTable from '@/components/common/BaseScalableTable.vue'
 import ColumnHeader from '@/components/common/ColumnHeader.vue'
 import LiveDot from '@/components/common/LiveDot.vue'
 import SortHeader from './SortHeader.vue'
+import { useSort } from '@/v2/composables/useSort'
+import { usePoolContext } from '@/v2/composables/usePoolContext'
 import type { RosterRow, TeamRow } from '@/types/leaderboard'
 import { deltaClass, formatDelta, formatWinPct, winPctOf, type Range } from '@/v2/utils/range'
 import { teamLogo } from '@/v2/utils/teamLogo'
@@ -32,13 +34,13 @@ const props = defineProps<{
   finished?: boolean
   /** Tricodes of teams playing right now. */
   liveTricodes: Set<string>
-  slug: string
   /** Hide every +/- (the leaderboard header's +/- button). */
   hideDiffs?: boolean
 }>()
 
 /** Tells the header when the wide layout is on, where the range only matters with changes shown. */
 const emit = defineEmits<{ wide: [boolean] }>()
+const { links } = usePoolContext()
 
 /** The selected range's record ('' on All). */
 function periodRecord(r: Form): string {
@@ -168,19 +170,18 @@ function toggleAll() {
 }
 
 /** Header sorting. Rosters move with their expanded teams; Undrafted (unranked) stays last. */
-type SortKey = 'record' | 'win' | 'sim'
-const sort = ref<{ key: SortKey; dir: 'desc' | 'asc' } | null>(null)
-function toggleSort(key: SortKey) {
-  const s = sort.value
-  if (s?.key !== key) sort.value = { key, dir: 'desc' }
-  else if (s.dir === 'desc') sort.value = { key, dir: 'asc' }
-  else sort.value = null
-}
-const sortDir = (key: SortKey) => (sort.value?.key === key ? sort.value.dir : null)
+type SortKey = 'record' | 'l7' | 'l30' | 'win' | 'sim'
+const { sort, toggle: toggleSort, dirOf: sortDir, reset: resetSort } = useSort<SortKey>()
+// L7 and L30 are wide-only columns: narrowing the table drops a sort on one
+watch(wide, (w) => {
+  if (!w && (sort.value?.key === 'l7' || sort.value?.key === 'l30')) resetSort()
+})
 
 const SORT_VALUE: Record<SortKey, (r: RosterRow) => number> = {
   // Most wins first; fewer losses breaks ties
   record: (r) => r.wins - r.losses / 1000,
+  l7: (r) => r.wins_last7 - r.losses_last7 / 1000,
+  l30: (r) => r.wins_last30 - r.losses_last30 / 1000,
   win: (r) => winPctOf(r, !!props.finished) ?? -1,
   sim: (r) => r.expected_wins ?? -1,
 }
@@ -322,7 +323,7 @@ const hasWinPct = computed(
             </div>
             <RouterLink
               v-else
-              :to="{ name: 'v2-pool-roster', params: { slug, name: data.name } }"
+              :to="links.roster(data.name)"
               class="flex w-max items-center gap-1 pl-2 text-xs text-primary hover:underline"
               :aria-label="`${data.name}'s profile`"
             >
@@ -390,7 +391,13 @@ const hasWinPct = computed(
           </Column>
           <Column :header-class="STAT_HEAD" :body-class="STAT_BODY">
             <template #header>
-              <ColumnHeader full="Last 7" short="L7" :class="headClass('l7')" />
+              <SortHeader
+                full="Last 7"
+                short="L7"
+                :class="headClass('l7')"
+                :dir="sortDir('l7')"
+                @toggle="toggleSort('l7')"
+              />
             </template>
             <template #body="{ data }">
               <span v-if="data.kind !== 'link'">
@@ -400,7 +407,13 @@ const hasWinPct = computed(
           </Column>
           <Column :header-class="STAT_HEAD" :body-class="STAT_BODY">
             <template #header>
-              <ColumnHeader full="Last 30" short="L30" :class="headClass('l30')" />
+              <SortHeader
+                full="Last 30"
+                short="L30"
+                :class="headClass('l30')"
+                :dir="sortDir('l30')"
+                @toggle="toggleSort('l30')"
+              />
             </template>
             <template #body="{ data }">
               <span v-if="data.kind !== 'link'">

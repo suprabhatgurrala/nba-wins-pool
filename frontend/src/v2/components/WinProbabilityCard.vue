@@ -4,18 +4,12 @@
  * Roster chips sit below the plot; tap one to highlight it. A line only: the leaderboard already
  * has current Win % and its change, so this card shows how the race moved.
  */
-import { computed, ref, watch } from 'vue'
-import { LINE_COLORS } from '@/utils/chartColors'
+import { computed, ref } from 'vue'
 import type { RosterRow } from '@/types/leaderboard'
 import type { WinProbabilityHistory } from '@/types/winProbabilityHistory'
-import {
-  CHART_RANGES,
-  DEFAULT_CHART_RANGE,
-  formatWinPct,
-  rangeSpan,
-  type Range,
-  currentWinProbabilities,
-} from '@/v2/utils/range'
+import { CHART_RANGES, formatWinPct, rangeSpan, currentWinProbabilities } from '@/v2/utils/range'
+import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
+import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
 import TimelineChart, { type ChartLine } from './TimelineChart.vue'
@@ -27,22 +21,12 @@ const props = defineProps<{
   error: string | null
   /** The season is over: the winner has 100%, everyone else 0%. */
   finished?: boolean
-  /** The range to start on: All for a finished season. Changing it (a new season) resets the picker. */
-  defaultRange?: Range
 }>()
 
-const range = ref<Range>(props.defaultRange ?? DEFAULT_CHART_RANGE)
-watch(
-  () => props.defaultRange,
-  (r) => (range.value = r ?? DEFAULT_CHART_RANGE),
-)
+const range = useChartRange()
 const highlighted = ref(new Set<string>())
 
-/** Colors by alphabetical order, as in the classic charts. */
-const colorOf = computed(() => {
-  const names = (props.history?.rosters ?? []).map((r) => r.name).sort((a, b) => a.localeCompare(b))
-  return new Map(names.map((n, i) => [n, LINE_COLORS[i % LINE_COLORS.length]]))
-})
+const { rosterColor } = usePoolContext()
 
 const current = computed(() => currentWinProbabilities(props.roster, props.history, props.finished))
 
@@ -53,7 +37,7 @@ const lines = computed<ChartLine[]>(() => {
   return h.rosters
     .map((r) => ({
       name: r.name,
-      color: colorOf.value.get(r.name) ?? LINE_COLORS[0],
+      color: rosterColor(r.name),
       points: h.timestamps.map((t, i) => [t, h.series[r.id]?.[i] ?? null]) as [
         number,
         number | null,
@@ -76,15 +60,11 @@ const chips = computed(() =>
 
 <template>
   <div class="flex flex-col">
-    <div class="flex items-center justify-between gap-2 px-4 pt-3">
-      <div class="flex min-w-0 items-center gap-2">
-        <i class="pi pi-chart-bar text-surface-400"></i>
-        <p class="truncate text-sm font-semibold">Win Probability</p>
-      </div>
+    <CardHeader icon="pi pi-chart-bar" title="Win Probability" class="px-4 pt-3">
       <div class="flex shrink-0 items-center gap-1.5">
         <RangePicker v-model="range" :options="CHART_RANGES" />
       </div>
-    </div>
+    </CardHeader>
 
     <p v-if="error" class="p-4 text-sm text-red-500">⚠️ {{ error }}</p>
     <div v-else-if="loading" class="py-8 text-center text-surface-400">

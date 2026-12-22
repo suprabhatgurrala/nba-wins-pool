@@ -8,6 +8,7 @@ import LiveDot from '@/components/common/LiveDot.vue'
 import { useTeamColors } from '@/composables/useTeamColors'
 import type { RosterRow, TeamRow, TodayGame } from '@/types/leaderboard'
 import { gameFacts } from '@/v2/utils/gameFacts'
+import AppIcon from './AppIcon.vue'
 import ShowIfFits from './ShowIfFits.vue'
 import {
   hasOdds,
@@ -19,6 +20,8 @@ import {
   togglePin,
   winnerSide,
 } from '@/v2/utils/gameCards'
+import { formatChance as pct } from '@/v2/utils/format'
+import { PIN } from '@/v2/utils/icons'
 import { teamLogo } from '@/v2/utils/teamLogo'
 
 const props = defineProps<{
@@ -127,10 +130,6 @@ function sides(game: TodayGame) {
     lost: lost(game, side),
   }))
 }
-
-function pct(p: number | null): string {
-  return p == null ? '' : `${Math.round(p * 100)}%`
-}
 </script>
 
 <template>
@@ -196,21 +195,7 @@ function pct(p: number | null): string {
             :aria-label="`${isPinned(pool, game) ? 'Unpin' : 'Pin'} ${game.away_team_tricode} at ${game.home_team_tricode}`"
             @click="onPin(game)"
           >
-            <svg
-              viewBox="0 0 24 24"
-              class="size-3.5"
-              :fill="isPinned(pool, game) ? 'currentColor' : 'none'"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 17v5" />
-              <path
-                d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"
-              />
-            </svg>
+            <AppIcon :icon="PIN" :filled="isPinned(pool, game)" class="text-[14px]" />
           </button>
         </div>
 

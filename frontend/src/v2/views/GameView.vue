@@ -8,7 +8,7 @@
  * games (`?date=`, kept from the Games tab). The box score comes from `/api/games/{id}/boxscore`;
  * before tip-off it only has the injury report, which the page shows instead.
  */
-import { cardClass, cardPt, fillPt } from '@/v2/utils/ui'
+import { cardClass, cardPt, fillPt, labelClass } from '@/v2/utils/ui'
 import { shortReason } from '@/v2/utils/injury'
 import { computed, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -19,6 +19,7 @@ import BackLink from '@/v2/components/BackLink.vue'
 import { useTeamColors } from '@/composables/useTeamColors'
 import { useTodayGames } from '@/composables/useTodayGames'
 import BoxScoreTable from '@/v2/components/BoxScoreTable.vue'
+import CardHeader from '@/v2/components/CardHeader.vue'
 import DayGamesList from '@/v2/components/DayGamesList.vue'
 import { useBoxScore } from '@/v2/composables/useBoxScore'
 import type { BoxScoreTeamStats } from '@/types/boxScore'
@@ -34,11 +35,12 @@ import {
   winnerSide,
 } from '@/v2/utils/gameCards'
 import { usePoolContext } from '@/v2/composables/usePoolContext'
+import { formatChance as pct, formatRecord } from '@/v2/utils/format'
 import { teamLogo } from '@/v2/utils/teamLogo'
 import type { TodayGame } from '@/types/leaderboard'
 
 const route = useRoute()
-const { slug, season, todayGames, leaderboard, liveLoaded } = usePoolContext()
+const { slug, season, todayGames, leaderboard, liveLoaded, links } = usePoolContext()
 const { roster, team } = leaderboard
 const { getColors } = useTeamColors()
 
@@ -66,11 +68,7 @@ const game = computed(
 const dayGames = computed(() =>
   sortGames((liveGame.value ? todayGames.games.value : other.games.value) ?? []),
 )
-const gameLink = (g: TodayGame) => ({
-  name: 'v2-pool-game',
-  params: { slug: slug.value, gameId: g.game_id },
-  query: route.query,
-})
+const gameLink = (g: TodayGame) => links.game(g.game_id, route.query)
 const dayLabel = computed(() => {
   const d = liveGame.value ? todayGames.gamesDate.value : wantedDate.value
   return d
@@ -112,7 +110,7 @@ const gamesTab = computed(() => {
 
 /** Season records from the leaderboard (today's, so a past game shows the current record). */
 const records = computed(
-  () => new Map((team.value ?? []).map((t) => [t.abbreviation, `${t.wins}-${t.losses}`])),
+  () => new Map((team.value ?? []).map((t) => [t.abbreviation, formatRecord(t.wins, t.losses)])),
 )
 
 const colors = computed(() =>
@@ -138,7 +136,6 @@ const sides = computed(() => {
 
 const live = computed(() => game.value?.status === 2)
 const odds = computed(() => !!game.value && hasOdds(game.value))
-const pct = (p: number | null) => (p == null ? '' : `${Math.round(p * 100)}%`)
 
 /** The same pool line the cards show; only on today's date, where it holds. */
 const fact = computed(() => {
@@ -263,7 +260,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
     >
       <Card v-if="dayGames.length > 1" :class="[cardClass, 'hidden lg:block']" :pt="cardPt">
         <template #header>
-          <p class="text-sm font-semibold">{{ dayLabel }}</p>
+          <CardHeader :title="dayLabel" />
         </template>
         <template #content>
           <DayGamesList class="mt-2" :games="dayGames" :current-id="gameId" :to="gameLink" />
@@ -315,7 +312,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                     </p>
                     <RouterLink
                       v-if="s.owner"
-                      :to="{ name: 'v2-pool-roster', params: { slug, name: s.owner } }"
+                      :to="links.roster(s.owner)"
                       class="max-w-full truncate text-sm text-surface-400 hover:text-surface-0 hover:underline"
                       >{{ s.owner }}</RouterLink
                     >
@@ -374,7 +371,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
 
                 <table v-if="played" class="w-full text-sm tabular-nums">
                   <thead>
-                    <tr class="text-[11px] font-semibold uppercase tracking-wide text-surface-400">
+                    <tr :class="labelClass">
                       <th class="py-1 text-left font-semibold"></th>
                       <th
                         v-for="p in periodLabels"
@@ -421,15 +418,12 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
           <!-- Team stats, side by side -->
           <Card v-if="played" :class="cardClass" :pt="cardPt">
             <template #header>
-              <div class="flex items-center gap-2">
-                <i class="pi pi-table text-surface-400"></i>
-                <p class="text-sm font-semibold">Team stats</p>
-              </div>
+              <CardHeader icon="pi pi-table" title="Team stats" />
             </template>
             <template #content>
               <table class="mt-2 w-full text-sm tabular-nums">
                 <thead>
-                  <tr class="text-[11px] font-semibold uppercase tracking-wide text-surface-400">
+                  <tr :class="labelClass">
                     <th class="px-4 py-1 text-left font-semibold">{{ sides[0]?.tricode }}</th>
                     <th></th>
                     <th class="px-4 py-1 text-right font-semibold">{{ sides[1]?.tricode }}</th>
@@ -471,15 +465,12 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
         <!-- Before tip-off: the injury report -->
         <Card v-if="injuryReport" :class="cardClass" :pt="cardPt">
           <template #header>
-            <div class="flex items-center gap-2">
-              <i class="pi pi-user-minus text-surface-400"></i>
-              <p class="text-sm font-semibold">Not playing</p>
-            </div>
+            <CardHeader icon="pi pi-user-minus" title="Not playing" />
           </template>
           <template #content>
             <div class="grid gap-4 px-4 pt-2 pb-3 sm:grid-cols-2">
               <div v-for="t in injuryReport" :key="t.side" class="flex flex-col gap-1">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-surface-400">
+                <p :class="labelClass">
                   {{ sides.find((s) => s.side === t.side)?.tricode }}
                 </p>
                 <p v-if="!t.players.length" class="text-sm text-surface-400">Everyone available</p>
@@ -503,15 +494,19 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
         <template v-if="played">
           <Card v-for="s in sides" :key="s.side" :class="cardClass" :pt="cardPt">
             <template #header>
-              <div class="flex items-center gap-2">
-                <img :src="s.logo" alt="" class="size-6 object-contain" />
-                <p class="text-sm font-semibold">{{ s.name }}</p>
-                <span
-                  class="ml-1 border-l-2 pl-1.5 text-sm text-surface-400"
-                  :style="{ borderColor: s.color }"
-                  >{{ s.owner ?? 'Undrafted' }}</span
-                >
-              </div>
+              <CardHeader>
+                <template #icon>
+                  <img :src="s.logo" alt="" class="size-6 object-contain" />
+                </template>
+                <template #title>
+                  <p class="text-sm font-semibold">{{ s.name }}</p>
+                  <span
+                    class="ml-1 border-l-2 pl-1.5 text-sm text-surface-400"
+                    :style="{ borderColor: s.color }"
+                    >{{ s.owner ?? 'Undrafted' }}</span
+                  >
+                </template>
+              </CardHeader>
             </template>
             <template #content>
               <BoxScoreTable

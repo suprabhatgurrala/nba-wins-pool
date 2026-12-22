@@ -19,19 +19,20 @@ import {
   statusLabel,
   winnerSide,
 } from '@/v2/utils/gameCards'
+import { formatChance as pct } from '@/v2/utils/format'
 import { teamLogo } from '@/v2/utils/teamLogo'
+import { usePoolContext } from '@/v2/composables/usePoolContext'
 
 const props = defineProps<{
   game: TodayGame
   /** A line of pool context (see gameFacts), if one applies. */
   fact?: string | null
-  slug: string
-  season: string
   /** The game's page (box score). */
   to: RouteLocationRaw
 }>()
 
 const { getColors } = useTeamColors()
+const { links } = usePoolContext()
 
 const live = computed(() => props.game.status === 2)
 const odds = computed(() => hasOdds(props.game))
@@ -72,8 +73,6 @@ const venue = computed(() => {
   return [g.arena_name, place].filter(Boolean).join(' · ')
 })
 const network = computed(() => props.game.national_broadcaster_logos?.[0] ?? null)
-
-const pct = (p: number) => `${Math.round(p * 100)}%`
 </script>
 
 <template>
@@ -130,7 +129,7 @@ const pct = (p: number) => `${Math.round(p * 100)}%`
         <p class="truncate text-xs text-surface-400">
           <RouterLink
             v-if="team.owner"
-            :to="{ name: 'v2-pool-roster', params: { slug, name: team.owner } }"
+            :to="links.roster(team.owner)"
             class="relative hover:text-surface-0 hover:underline"
             >{{ team.owner }}</RouterLink
           ><span v-else>—</span>
