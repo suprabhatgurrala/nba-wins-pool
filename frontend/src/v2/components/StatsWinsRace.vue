@@ -2,13 +2,14 @@
 /**
  * Wins Race: how far each roster is from .500 or from last place, day by day, or its total wins. Undrafted is left out.
  */
-import { computed, ref } from 'vue'
+import { computed, h, ref, type Component } from 'vue'
 import type { RosterRow } from '@/types/leaderboard'
 import { CHART_RANGES, rangeSpan } from '@/v2/utils/range'
 import { rankedRosters } from '@/v2/utils/insights'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
-import { LINE_OVER_EVEN, LINE_OVER_FLOOR, LINES } from '@/v2/utils/icons'
+import { LINE_OVER_FLOOR, LINES } from '@/v2/utils/icons'
 import CardHeader from './CardHeader.vue'
+import ChangesIcon from './ChangesIcon.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
 import SegmentedControl from './SegmentedControl.vue'
@@ -30,10 +31,11 @@ const ranked = computed(() => rankedRosters(props.roster))
 const { rosterColor } = usePoolContext()
 
 type View = 'even' | 'last' | 'total'
+const PlusMinusIcon = () => h(ChangesIcon, { signs: true })
 /** .500 needs losses by day, which older backends don't send. */
 const hasLosses = computed(() => props.data?.data.some((d) => d.losses != null) ?? false)
-const views = computed<{ value: View; label: string; icon: string }[]>(() => [
-  ...(hasLosses.value ? [{ value: 'even' as const, label: '.500', icon: LINE_OVER_EVEN }] : []),
+const views = computed<{ value: View; label: string; icon: string | Component }[]>(() => [
+  ...(hasLosses.value ? [{ value: 'even' as const, label: '.500', icon: PlusMinusIcon }] : []),
   { value: 'last', label: 'Last place', icon: LINE_OVER_FLOOR },
   { value: 'total', label: 'Total wins', icon: LINES },
 ])
@@ -42,11 +44,6 @@ const view = computed<View>({
   get: () => (picked.value === 'even' && !hasLosses.value ? 'last' : picked.value),
   set: (v) => (picked.value = v),
 })
-const CAPTIONS: Record<View, string> = {
-  even: 'Games above or below .500 (wins minus losses)',
-  last: 'Wins ahead of last place',
-  total: 'Total wins',
-}
 
 /** Wins and losses by roster by day. */
 const byRoster = computed(() => {
@@ -136,7 +133,6 @@ const chips = computed(() =>
       </div>
     </CardHeader>
     <div v-if="lines.length" class="flex flex-col gap-3 px-3 pt-2 pb-4">
-      <p class="px-1 text-xs text-surface-400">{{ CAPTIONS[view] }}</p>
       <TimelineChart
         :key="view"
         :lines="lines"

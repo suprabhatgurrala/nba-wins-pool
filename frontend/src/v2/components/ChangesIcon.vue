@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
  * The changes icon: an up arrow and a down arrow with a slash between, drawn at the surrounding text
- * size. `colored` paints the arrows like the changes they stand for (green up, red down), as on the
+ * size. `signs` puts a plus and a minus in place of the arrows (above and below .500). `colored` paints them like the changes they stand for (green up, red down), as on the
  * Overview's toggle; otherwise it takes the text colour, as a card header icon.
  */
-defineProps<{ colored?: boolean }>()
+defineProps<{ colored?: boolean; signs?: boolean }>()
 </script>
 
 <template>
@@ -18,12 +18,14 @@ defineProps<{ colored?: boolean }>()
     aria-hidden="true"
   >
     <path
-      d="M6.75 10.125v-6.75M4.125 6 6.75 3.375 9.375 6"
+      :d="
+        signs ? 'M6.75 4.125v5.25M4.125 6.75h5.25' : 'M6.75 10.125v-6.75M4.125 6 6.75 3.375 9.375 6'
+      "
       stroke-width="1.95"
       :stroke="colored ? 'var(--p-green-400)' : undefined"
     />
     <path
-      d="M17.25 13.875v6.75M14.625 18l2.625 2.625L19.875 18"
+      :d="signs ? 'M14.625 17.25h5.25' : 'M17.25 13.875v6.75M14.625 18l2.625 2.625L19.875 18'"
       stroke-width="1.95"
       :stroke="colored ? 'var(--p-red-400)' : undefined"
     />

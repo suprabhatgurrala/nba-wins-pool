@@ -1,7 +1,7 @@
 /**
  * The v2 icons PrimeIcons lacks, each an SVG path on a 24-unit grid drawn with a stroke. Draw them
  * with AppIcon (`<AppIcon :icon="FLAME" />`), which also takes PrimeIcons classes ("pi pi-trophy").
- * The changes icon has two colours, so it is its own component: ChangesIcon.
+ * The changes icon (and its plus/minus version) has two colours, so it is its own component: ChangesIcon.
  */
 
 /** A flame: a hot streak. */
@@ -26,10 +26,5 @@ export const PIE = 'M11 4a8 8 0 1 0 9 9h-9zM14.5 2.5a7 7 0 0 1 7 7h-7z'
 export const AREA = 'M3 20h18M3 20v-6l5-4 4 3 4-6 5 3v10z'
 export const LINES = 'M3 17l5-6 4 4 9-9'
 
-/**
- * Wins Race views: the LINES line against what it's measured from, a dotted line through the middle
- * (.500) or a floor under it (last place). Total wins uses LINES itself.
- */
-export const LINE_OVER_EVEN =
-  'M2 12h.01M4.8 12h.01M11.8 12h.01M18.6 12h.01M21.8 12h.01M3 17.5l5-6 4 4 9-9'
+/** The LINES line above a floor: wins ahead of last place. */
 export const LINE_OVER_FLOOR = 'M3 20h18M3 15.5l5-6 4 4 9-9'
