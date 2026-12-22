@@ -88,7 +88,7 @@ The new design lives in `frontend/src/v2/` (`views`, `components`, `composables`
   - during the season: biggest riser, best week, hottest team and most above projection;
   - for a finished season: winning margin, best value, biggest bust and lead changes. Value and bust compare each team's wins with what its price usually bought that season.
 - **Win Probability:** as a pie, a stacked area or lines. The middle of the pie shows the change over the range. Seasons without Sim runs show only the pie.
-- **Wins Race.**
+- **Wins Race:** each roster's games above or below .500, wins ahead of last place, or total wins.
 - **Insight cards:** Team movers (teams beating or falling short of their preseason projection) and Trending (the best and worst records over 7 or 30 days).
 - **Desktop layout:** the charts on the left (70%), the insight cards beside them (30%).
 

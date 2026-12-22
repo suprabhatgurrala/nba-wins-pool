@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * Wins Race: how far each roster is from the pool average, .500, the leader or last place, day by
- * day, or its total wins. Undrafted is left out.
+ * Wins Race: how far each roster is from .500 or from last place, day by day, or its total wins. Undrafted is left out.
  */
 import { computed, ref } from 'vue'
 import type { RosterRow } from '@/types/leaderboard'
 import { CHART_RANGES, rangeSpan } from '@/v2/utils/range'
 import { rankedRosters } from '@/v2/utils/insights'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
+import { LINE_OVER_EVEN, LINE_OVER_FLOOR, LINES } from '@/v2/utils/icons'
 import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
@@ -29,25 +29,21 @@ const highlighted = ref(new Set<string>())
 const ranked = computed(() => rankedRosters(props.roster))
 const { rosterColor } = usePoolContext()
 
-type View = 'average' | 'even' | 'leader' | 'last' | 'total'
+type View = 'even' | 'last' | 'total'
 /** .500 needs losses by day, which older backends don't send. */
 const hasLosses = computed(() => props.data?.data.some((d) => d.losses != null) ?? false)
-const views = computed<{ value: View; label: string }[]>(() => [
-  { value: 'average', label: 'Avg' },
-  ...(hasLosses.value ? [{ value: 'even' as const, label: '.500' }] : []),
-  { value: 'leader', label: 'Leader' },
-  { value: 'last', label: 'Last' },
-  { value: 'total', label: 'Total' },
+const views = computed<{ value: View; label: string; icon: string }[]>(() => [
+  ...(hasLosses.value ? [{ value: 'even' as const, label: '.500', icon: LINE_OVER_EVEN }] : []),
+  { value: 'last', label: 'Last place', icon: LINE_OVER_FLOOR },
+  { value: 'total', label: 'Total wins', icon: LINES },
 ])
-const picked = ref<View>('average')
+const picked = ref<View>('even')
 const view = computed<View>({
-  get: () => (picked.value === 'even' && !hasLosses.value ? 'average' : picked.value),
+  get: () => (picked.value === 'even' && !hasLosses.value ? 'last' : picked.value),
   set: (v) => (picked.value = v),
 })
 const CAPTIONS: Record<View, string> = {
-  average: 'Wins above or below the pool average',
   even: 'Games above or below .500 (wins minus losses)',
-  leader: 'Wins behind the leader',
   last: 'Wins ahead of last place',
   total: 'Total wins',
 }
@@ -69,18 +65,21 @@ const byRoster = computed(() => {
 const days = computed(() =>
   [...new Set([...byRoster.value.values()].flatMap((m) => [...m.keys()]))].sort((a, b) => a - b),
 )
-/** What each day's wins are measured from; .500 is measured from each roster's own losses. */
-const baseline = computed(() => {
-  const out = new Map<number, number>()
-  for (const d of days.value) {
-    const wins = [...byRoster.value.values()].flatMap((m) => m.get(d)?.wins ?? [])
-    if (view.value === 'average') out.set(d, wins.reduce((a, b) => a + b, 0) / wins.length)
-    else if (view.value === 'leader') out.set(d, Math.max(...wins))
-    else if (view.value === 'last') out.set(d, Math.min(...wins))
-    else out.set(d, 0)
-  }
-  return out
-})
+/** The fewest wins on each day: what Last measures from. */
+const lastPlace = computed(
+  () =>
+    new Map(
+      days.value.map((d) => [
+        d,
+        Math.min(...[...byRoster.value.values()].flatMap((m) => m.get(d)?.wins ?? [])),
+      ]),
+    ),
+)
+/** What a roster's wins are measured from on a day: its own losses, last place, or nothing. */
+function baseline(day: number, losses: number) {
+  if (view.value === 'even') return losses
+  return view.value === 'last' ? lastPlace.value.get(day)! : 0
+}
 const milestones = computed(() =>
   (props.data?.metadata?.milestones ?? []).map((m) => ({
     t: Date.parse(`${m.date}T12:00:00`),
@@ -99,16 +98,15 @@ const lines = computed<ChartLine[]>(() =>
         points: days.value.map((d) => {
           const w = series.get(d)
           if (w == null) return [d, null]
-          return [d, w.wins - (view.value === 'even' ? w.losses : baseline.value.get(d)!)]
+          return [d, w.wins - baseline(d, w.losses)]
         }) as [number, number | null][],
       }
     }),
 )
 
 function formatGap(v: number) {
-  const n = view.value === 'average' ? Math.abs(v).toFixed(1) : `${Math.abs(v)}`
-  if (Number(n) === 0) return '0'
-  return v > 0 ? `+${n}` : `−${n}`
+  if (v === 0) return '0'
+  return v > 0 ? `+${v}` : `−${-v}`
 }
 /** The tooltip gives the gap and the wins (or the record) it comes from. */
 function formatValue(v: number, name: string, t: number) {
@@ -132,7 +130,7 @@ const chips = computed(() =>
 <template>
   <div class="flex flex-col">
     <CardHeader icon="pi pi-chart-line" title="Wins Race" wrap class="px-4 pt-3">
-      <div class="flex flex-wrap items-center gap-1.5">
+      <div class="flex shrink-0 items-center gap-1.5">
         <SegmentedControl v-model="view" :options="views" aria-label="Wins Race view" />
         <RangePicker v-model="range" :options="CHART_RANGES" />
       </div>
@@ -149,7 +147,7 @@ const chips = computed(() =>
           (v) => (view === 'total' ? `${v}` : v > 0 ? `+${v}` : `${v}`.replace('-', '−'))
         "
         :signed="view !== 'total'"
-        :zero-line="view === 'average' || view === 'even'"
+        :zero-line="view === 'even'"
         :end-label="view === 'total' ? (v) => `${v}` : formatGap"
         :milestones="milestones"
       />
