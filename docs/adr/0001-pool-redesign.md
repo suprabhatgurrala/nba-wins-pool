@@ -87,8 +87,10 @@ The new design lives in `frontend/src/v2/` (`views`, `components`, `composables`
 - **Headline cards:**
   - during the season: biggest riser, best week, hottest team and most above projection;
   - for a finished season: winning margin, best value, biggest bust and lead changes. Value and bust compare each team's wins with what its price usually bought that season.
-- **Win Probability:** as a pie or lines, or a stacked area when turned on in the menu's experiments. The middle of the pie shows the change over the range. Seasons without Sim runs show only the pie.
-- **Wins Race:** each roster's games above or below .500 or its total wins, or wins ahead of last place when turned on in the experiments.
+- **Win Probability:** as a pie or lines, and as a stacked area with that experiment on. The middle of the pie shows the change over the range. Seasons without Sim runs show only the pie.
+- **Wins Race:** each roster's games above or below .500, or its total wins, with the All-Star break and playoffs marked. An experiment adds wins ahead of last place.
+  - .500 uses the `losses` by day that the season's `wins_race` data carries beside `wins`.
+- **Line labels:** the line charts, here and on the Overview, name each line at its end. Phones leave the names out, so the lines get the width. An experiment per card overrides either.
 - **Insight cards:** Team movers (teams beating or falling short of their preseason projection) and Trending (the best and worst records over 7 or 30 days).
 - **Desktop layout:** the charts on the left (70%), the insight cards beside them (30%).
 
@@ -122,14 +124,15 @@ Everything is computed from data the pool already loads (`v2/utils/insights.ts`)
   - the season's auction, with its status, and loading its rosters;
   - "Manage": editing the pool, rosters and creating a season;
   - "Site settings (this browser only)": auto-pin, "Reset site settings" and the switch back to classic;
-  - "Experiments (this browser only)", folded under its heading: line labels by chart (on by default, off on phones), and the extra charts.
+  - "Experiments (this browser only)", folded until opened: a switch for each line-label and extra-chart experiment.
 
 ## Consequences
 
 - **Shared building blocks:**
   - card and tile styles in `v2/utils/ui.ts`;
-  - roster chips, the timeline chart, the segmented and range controls.
-- **Browser storage:** starred pools, the home pool, pins, auto-pin and view settings, under `wp.*` in `localStorage`, keys that leave room for other sports' pools. Nothing syncs across devices.
+  - roster chips, the timeline chart, the segmented and range controls;
+  - `useExperiment`, one switch per experiment: its comment says how to add one.
+- **Browser storage:** starred pools, the home pool, pins, auto-pin, view settings and experiments (`wp.experiments`, one key each, only once changed), under `wp.*` in `localStorage`, keys that leave room for other sports' pools. Nothing syncs across devices.
 - **Logos:** team and NBA logos load from cdn.nba.com, as on the classic pages. The only images in the repo are the trophies (`frontend/src/assets/trophies/`).
 - **Two designs to maintain** until classic is removed.
 

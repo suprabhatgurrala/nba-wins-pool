@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * Win Probability for the Stats tab: a pie (now, with the change over the range) and lines (over the
- * range), plus a stacked area when it is on in the menu's experiments. Roster chips beside the pie and under the plots highlight a roster
- * across all three. It opens on the pie, and the card takes the height of the view shown.
+ * range), plus a stacked area when that experiment is on. Roster chips beside the pie and under the
+ * plots highlight a roster across all three. It opens on the pie, and the card takes the height of the
+ * view shown.
  */
 import { computed, ref } from 'vue'
 import type { RosterRow } from '@/types/leaderboard'
@@ -18,8 +19,9 @@ import {
 } from '@/v2/utils/range'
 import { rankedRosters } from '@/v2/utils/insights'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
-import { AREA, LINES, PIE } from '@/v2/utils/icons'
+import { useChartView } from '@/v2/composables/useChartView'
 import { useExperiment } from '@/v2/composables/useExperiment'
+import { AREA, LINES, PIE } from '@/v2/utils/icons'
 import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
@@ -41,17 +43,12 @@ const VIEWS: { value: View; label: string; icon: string }[] = [
   { value: 'area', label: 'Area', icon: AREA },
   { value: 'lines', label: 'Lines', icon: LINES },
 ]
+const lineLabels = useExperiment('winProbabilityLabels')
+const showArea = useExperiment('winProbabilityAreaChart')
 const views = computed(() => VIEWS.filter((v) => v.value !== 'area' || showArea.value))
-const picked = ref<View>('pie')
-/** Turning the area off while on it goes back to the pie. */
-const view = computed<View>({
-  get: () => (views.value.some((v) => v.value === picked.value) ? picked.value : 'pie'),
-  set: (v) => (picked.value = v),
-})
+const view = useChartView(views)
 const range = useChartRange()
 const highlighted = ref(new Set<string>())
-const lineLabels = useExperiment('winProbabilityLabels')
-const showArea = useExperiment('winProbabilityArea')
 
 const { rosterColor: colorOf } = usePoolContext()
 
@@ -156,6 +153,8 @@ const lines = computed<ChartLine[]>(() => {
     .sort((a, b) => (current.value.get(b.name) ?? 0) - (current.value.get(a.name) ?? 0))
 })
 
+const formatPercent = (v: number) => `${v.toFixed(1)}%`
+
 const chips = computed(() =>
   lines.value.map((l) => ({
     name: l.name,
@@ -247,12 +246,12 @@ const chips = computed(() =>
         :lines="lines"
         :highlighted="highlighted"
         :span="rangeSpan(range)"
-        :format-value="(v) => `${v.toFixed(1)}%`"
+        :format-value="formatPercent"
         :format-axis-value="(v) => `${Math.round(v)}%`"
         :stacked="view === 'area'"
         :y-max="view === 'area' ? 100 : undefined"
         :y-step="view === 'area' ? 25 : 10"
-        :end-label="lineLabels && view === 'lines' ? (v) => `${v.toFixed(1)}%` : undefined"
+        :end-label="lineLabels && view === 'lines' ? formatPercent : undefined"
         hourly
       />
       <RosterChips v-model="highlighted" :chips="chips" />

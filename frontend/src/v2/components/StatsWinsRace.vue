@@ -1,15 +1,25 @@
 <script setup lang="ts">
 /**
- * Wins Race: how far each roster is from .500, day by day, or its total wins, plus how far it is from
- * last place when it is on in the menu's experiments. Undrafted is left out.
+ * Wins Race: each roster's games over .500 by day, or its total wins, plus its wins ahead of last place
+ * when that experiment is on. Undrafted is left out.
  */
 import { computed, h, ref, type Component } from 'vue'
 import type { RosterRow } from '@/types/leaderboard'
-import { CHART_RANGES, rangeSpan } from '@/v2/utils/range'
-import { rankedRosters } from '@/v2/utils/insights'
+import type { WinsRaceMetadata } from '@/types/winsRace'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
-import { LINE_OVER_FLOOR, LINES } from '@/v2/utils/icons'
+import { useChartView } from '@/v2/composables/useChartView'
 import { useExperiment } from '@/v2/composables/useExperiment'
+import { formatRecord } from '@/v2/utils/format'
+import { LINE_OVER_FLOOR, LINES } from '@/v2/utils/icons'
+import { rankedRosters } from '@/v2/utils/insights'
+import { CHART_RANGES, rangeSpan } from '@/v2/utils/range'
+import {
+  chartDay,
+  recordsByRoster,
+  winsRacePoints,
+  type WinsRaceRow,
+  type WinsRaceView,
+} from '@/v2/utils/winsRace'
 import CardHeader from './CardHeader.vue'
 import ChangesIcon from './ChangesIcon.vue'
 import RangePicker from './RangePicker.vue'
@@ -18,117 +28,73 @@ import SegmentedControl from './SegmentedControl.vue'
 import TimelineChart, { type ChartLine } from './TimelineChart.vue'
 
 const props = defineProps<{
-  /** Rows name the roster in `roster`; older payloads used `owner`. */
-  data: {
-    data: { date: string; roster?: string; owner?: string; wins: number; losses?: number }[]
-    metadata?: { milestones?: { date: string; description: string }[] }
-  } | null
+  data: { data: WinsRaceRow[]; metadata?: Partial<WinsRaceMetadata> } | null
   roster: RosterRow[]
 }>()
 
 const range = useChartRange()
 const highlighted = ref(new Set<string>())
-const lineLabels = useExperiment('winsRaceLabels')
-const showLast = useExperiment('winsRaceLast')
-
-const ranked = computed(() => rankedRosters(props.roster))
 const { rosterColor } = usePoolContext()
 
-type View = 'even' | 'last' | 'total'
-const PlusMinusIcon = () => h(ChangesIcon, { signs: true })
+const lineLabels = useExperiment('winsRaceLabels')
+const showLastPlace = useExperiment('winsRaceLastPlaceChart')
 /** .500 needs losses by day, which older backends don't send. */
 const hasLosses = computed(() => props.data?.data.some((d) => d.losses != null) ?? false)
-const views = computed<{ value: View; label: string; icon: string | Component }[]>(() => [
-  ...(hasLosses.value ? [{ value: 'even' as const, label: '.500', icon: PlusMinusIcon }] : []),
-  ...(showLast.value
-    ? [{ value: 'last' as const, label: 'Last place', icon: LINE_OVER_FLOOR }]
-    : []),
+
+const PlusMinusIcon = () => h(ChangesIcon, { signs: true })
+const VIEWS: { value: WinsRaceView; label: string; icon: string | Component }[] = [
+  { value: 'even', label: '.500', icon: PlusMinusIcon },
+  { value: 'last', label: 'Last place', icon: LINE_OVER_FLOOR },
   { value: 'total', label: 'Total wins', icon: LINES },
-])
-const picked = ref<View>('even')
-const view = computed<View>({
-  get: () =>
-    views.value.some((v) => v.value === picked.value) ? picked.value : views.value[0]!.value,
-  set: (v) => (picked.value = v),
-})
-
-/** Wins and losses by roster by day. */
-const byRoster = computed(() => {
-  const names = new Set(ranked.value.map((r) => r.name))
-  const out = new Map<string, Map<number, { wins: number; losses: number }>>()
-  for (const item of props.data?.data ?? []) {
-    const name = item.roster ?? item.owner
-    if (!name || !names.has(name)) continue
-    const day = Date.parse(`${item.date}T12:00:00`)
-    if (!out.has(name)) out.set(name, new Map())
-    out.get(name)!.set(day, { wins: item.wins, losses: item.losses ?? 0 })
-  }
-  return out
-})
-
-const days = computed(() =>
-  [...new Set([...byRoster.value.values()].flatMap((m) => [...m.keys()]))].sort((a, b) => a - b),
+]
+const views = computed(() =>
+  VIEWS.filter(
+    (v) => v.value === 'total' || (v.value === 'even' ? hasLosses.value : showLastPlace.value),
+  ),
 )
-/** The fewest wins on each day: what Last measures from. */
-const lastPlace = computed(
-  () =>
-    new Map(
-      days.value.map((d) => [
-        d,
-        Math.min(...[...byRoster.value.values()].flatMap((m) => m.get(d)?.wins ?? [])),
-      ]),
-    ),
+const view = useChartView(views)
+
+const ranked = computed(() => rankedRosters(props.roster))
+const records = computed(() =>
+  recordsByRoster(props.data?.data ?? [], new Set(ranked.value.map((r) => r.name))),
 )
-/** What a roster's wins are measured from on a day: its own losses, last place, or nothing. */
-function baseline(day: number, losses: number) {
-  if (view.value === 'even') return losses
-  return view.value === 'last' ? lastPlace.value.get(day)! : 0
-}
+/** The rosters with a line, in rank order. */
+const plotted = computed(() => ranked.value.filter((r) => records.value.has(r.name)))
+
+const lines = computed<ChartLine[]>(() => {
+  const points = winsRacePoints(records.value, view.value)
+  return plotted.value.map((r) => ({
+    name: r.name,
+    color: rosterColor(r.name),
+    points: points.get(r.name)!,
+  }))
+})
+const chips = computed(() =>
+  plotted.value.map((r) => ({
+    name: r.name,
+    color: rosterColor(r.name),
+    value: view.value === 'even' ? formatRecord(r.wins, r.losses) : `${r.wins} W`,
+  })),
+)
 const milestones = computed(() =>
   (props.data?.metadata?.milestones ?? []).map((m) => ({
-    t: Date.parse(`${m.date}T12:00:00`),
+    t: chartDay(m.date),
     label: m.description,
   })),
 )
 
-const lines = computed<ChartLine[]>(() =>
-  ranked.value
-    .filter((r) => byRoster.value.has(r.name))
-    .map((r) => {
-      const series = byRoster.value.get(r.name)!
-      return {
-        name: r.name,
-        color: rosterColor(r.name),
-        points: days.value.map((d) => {
-          const w = series.get(d)
-          if (w == null) return [d, null]
-          return [d, w.wins - baseline(d, w.losses)]
-        }) as [number, number | null][],
-      }
-    }),
-)
-
-function formatGap(v: number) {
-  if (v === 0) return '0'
+/** A value on the axis or a line's end: total wins as they are, a gap with its sign. */
+function formatNumber(v: number) {
+  if (view.value === 'total' || v === 0) return `${v}`
   return v > 0 ? `+${v}` : `−${-v}`
 }
-/** The tooltip gives the gap and the wins (or the record) it comes from. */
+/** In the tooltip, a gap also gives the record or the wins behind it. */
 function formatValue(v: number, name: string, t: number) {
   if (view.value === 'total') return `${v} W`
-  const day = byRoster.value.get(name)?.get(t)
-  const from = !day ? '—' : view.value === 'even' ? `${day.wins}-${day.losses}` : `${day.wins} W`
-  return `${formatGap(v)} <span style="color:#a1a1aa;font-weight:400">${from}</span>`
+  const { wins, losses } = records.value.get(name)!.get(t)!
+  const from = view.value === 'even' ? formatRecord(wins, losses) : `${wins} W`
+  return `${formatNumber(v)} <span style="color:#a1a1aa;font-weight:400">${from}</span>`
 }
-
-const chips = computed(() =>
-  ranked.value
-    .filter((r) => byRoster.value.has(r.name))
-    .map((r) => ({
-      name: r.name,
-      color: rosterColor(r.name),
-      value: view.value === 'even' ? `${r.wins}-${r.losses}` : `${r.wins} W`,
-    })),
-)
 </script>
 
 <template>
@@ -151,12 +117,10 @@ const chips = computed(() =>
         :highlighted="highlighted"
         :span="rangeSpan(range)"
         :format-value="formatValue"
-        :format-axis-value="
-          (v) => (view === 'total' ? `${v}` : v > 0 ? `+${v}` : `${v}`.replace('-', '−'))
-        "
+        :format-axis-value="formatNumber"
         :signed="view !== 'total'"
         :zero-line="view === 'even'"
-        :end-label="!lineLabels ? undefined : view === 'total' ? (v) => `${v}` : formatGap"
+        :end-label="lineLabels ? formatNumber : undefined"
         :milestones="milestones"
       />
       <RosterChips v-model="highlighted" :chips="chips" />

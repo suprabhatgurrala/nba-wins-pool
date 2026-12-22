@@ -3,7 +3,7 @@
  * One row of a menu group: an icon tile, a title with an optional grey line under it, and a trailing
  * mark (`chevron` for somewhere to go, `plus` for something to create). A button by default; `as="div"`
  * for a row that holds its own control (in the default slot, on the right), or `as="label"` to make the
- * whole row work a switch.
+ * whole row flip its switch.
  */
 withDefaults(
   defineProps<{

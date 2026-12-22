@@ -1,7 +1,8 @@
 /**
  * The v2 icons PrimeIcons lacks, each an SVG path on a 24-unit grid drawn with a stroke. Draw them
  * with AppIcon (`<AppIcon :icon="FLAME" />`), which also takes PrimeIcons classes ("pi pi-trophy").
- * The changes icon (and its plus/minus version) has two colours, so it is its own component: ChangesIcon.
+ * The changes icon and its plus/minus version take two colours, so they are their own component:
+ * ChangesIcon.
  */
 
 /** A flame: a hot streak. */

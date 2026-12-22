@@ -48,6 +48,8 @@ const lines = computed<ChartLine[]>(() => {
     .sort((a, b) => (current.value.get(b.name) ?? 0) - (current.value.get(a.name) ?? 0))
 })
 
+const formatPercent = (v: number) => `${v.toFixed(1)}%`
+
 const chips = computed(() =>
   lines.value.map((l) => {
     const p = current.value.get(l.name) ?? 0
@@ -77,10 +79,10 @@ const chips = computed(() =>
         :lines="lines"
         :highlighted="highlighted"
         :span="rangeSpan(range)"
-        :format-value="(v) => `${v.toFixed(1)}%`"
+        :format-value="formatPercent"
         :format-axis-value="(v) => `${Math.round(v)}%`"
         :y-step="10"
-        :end-label="lineLabels ? (v) => `${v.toFixed(1)}%` : undefined"
+        :end-label="lineLabels ? formatPercent : undefined"
         hourly
       />
       <RosterChips v-model="highlighted" :chips="chips" />

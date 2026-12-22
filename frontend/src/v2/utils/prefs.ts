@@ -51,14 +51,14 @@ export function setting<K extends keyof Settings>(key: K): WritableComputedRef<S
 export const showChanges = setting('showChanges')
 
 /**
- * The menu's experiments switched on or off in this browser, one key each. One that isn't here has its
- * default (`useExperiment`).
+ * The menu's experiments switched on or off in this browser, one key each. One left
+ * out has its default. Read them through `useExperiment`.
  */
 export type Experiment =
   | 'winProbabilityLabels'
-  | 'winProbabilityArea'
+  | 'winProbabilityAreaChart'
   | 'winsRaceLabels'
-  | 'winsRaceLast'
+  | 'winsRaceLastPlaceChart'
 export const experiments = useLocalStorage<Partial<Record<Experiment, boolean>>>(
   `${KEY}.experiments`,
   {},
@@ -129,7 +129,7 @@ export function switchDesign(
 
 /**
  * Forget what the redesign remembers in this browser (starred and home pools, pinned and auto-pinned
- * games, settings), then reload. The design choice is kept, so the page stays in the new design.
+ * games, settings, experiments), then reload. The design choice is kept, so the page stays in the new design.
  */
 export function resetSettings() {
   for (const key of Object.keys(localStorage)) {

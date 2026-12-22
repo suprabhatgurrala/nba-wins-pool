@@ -1,21 +1,23 @@
 /**
- * Whether an experiment (the menu's "Experiments") is on: this browser's choice, or its default until
- * one is made. To add one, add it to `Experiment` in prefs.ts, its default here and its switch to the menu.
+ * Whether one of the menu's experiments is on: this browser's choice, or its default until one is made.
+ *
+ * To add an experiment: name it in `Experiment` (prefs.ts), give it a default here, and a switch in
+ * MenuExperiments.
  */
 import { computed } from 'vue'
-import { useMediaQuery } from '@vueuse/core'
 import { experiments, type Experiment } from '@/v2/utils/prefs'
+import { useIsPhone } from './useIsPhone'
 
-/** Line labels start off on phones, where the lines need the width. */
+/** `exceptPhones` is on, but off on phones: line labels take width the lines need there. */
 const DEFAULTS: Record<Experiment, boolean | 'exceptPhones'> = {
   winProbabilityLabels: 'exceptPhones',
-  winProbabilityArea: false,
+  winProbabilityAreaChart: false,
   winsRaceLabels: 'exceptPhones',
-  winsRaceLast: false,
+  winsRaceLastPlaceChart: false,
 }
 
 export function useExperiment(name: Experiment) {
-  const isPhone = useMediaQuery('(max-width: 639px)')
+  const isPhone = useIsPhone()
   return computed<boolean>({
     get: () => {
       const byDefault = DEFAULTS[name]

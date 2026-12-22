@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * The changes icon: an up arrow and a down arrow with a slash between, drawn at the surrounding text
- * size. `signs` puts a plus and a minus in place of the arrows (above and below .500). `colored` paints them like the changes they stand for (green up, red down), as on the
- * Overview's toggle; otherwise it takes the text colour, as a card header icon.
+ * size. `signs` puts a plus and a minus in place of the arrows (above and below .500). `colored` paints
+ * them like the changes they stand for (green up, red down), as on the Overview's toggle; otherwise the
+ * icon takes the text colour, as in a card header.
  */
 defineProps<{ colored?: boolean; signs?: boolean }>()
 </script>
