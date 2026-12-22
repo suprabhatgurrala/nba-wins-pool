@@ -1,10 +1,14 @@
 <script setup lang="ts">
 /**
- * Roster chips under a chart: color tick, name and current value. Tap to highlight; tap again to
- * clear. On wide screens as many share a row as fit.
+ * Roster chips beside a chart: color tick, name, current value and, when given, its change. Tap to
+ * highlight; tap again to clear. `stacked` lists them one per row from small screens up;
+ * otherwise, on wide screens, as many share a row as fit.
  */
+import { deltaClass, formatDelta } from '@/v2/utils/range'
+
 defineProps<{
-  chips: { name: string; color: string; value: string }[]
+  chips: { name: string; color: string; value: string; delta?: number | null }[]
+  stacked?: boolean
 }>()
 const highlighted = defineModel<Set<string>>({ required: true })
 
@@ -18,7 +22,10 @@ function toggle(name: string) {
 
 <template>
   <div
-    class="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]"
+    class="grid grid-cols-2 gap-1.5"
+    :class="
+      stacked ? 'sm:grid-cols-1' : 'sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]'
+    "
   >
     <button
       v-for="c in chips"
@@ -42,6 +49,12 @@ function toggle(name: string) {
       ></span>
       <span class="min-w-0 flex-1 truncate text-left">{{ c.name }}</span>
       <span class="tabular-nums">{{ c.value }}</span>
+      <span
+        v-if="c.delta != null"
+        class="w-9 text-right text-[11px] tabular-nums"
+        :class="deltaClass(c.delta, 1)"
+        >{{ formatDelta(c.delta, 1) }}</span
+      >
     </button>
   </div>
 </template>

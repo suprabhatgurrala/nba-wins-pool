@@ -69,7 +69,7 @@ export function poolRoutes(design: Design): RouteRecordRaw[] {
         {
           path: 'stats',
           name: 'v2-pool-stats',
-          component: () => import('@/v2/views/ComingSoonView.vue'),
+          component: () => import('@/v2/views/StatsView.vue'),
         },
         // Pool brings together the rosters and the pool's history across seasons
         {
