@@ -11,7 +11,7 @@ import { useWinsRaceData } from '@/composables/useWinsRaceData'
 import { useTodayGames } from '@/composables/useTodayGames'
 import { useWinProbabilityHistory } from '@/composables/useWinProbabilityHistory'
 import { getCurrentSeason } from '@/utils/season'
-import { DEFAULT_RANGE, parseRange, type Range } from '@/v2/utils/range'
+import { DEFAULT_CHART_RANGE, DEFAULT_RANGE, parseRange, type Range } from '@/v2/utils/range'
 import { rankedRosters, rosterColors } from '@/v2/utils/insights'
 import { NEUTRAL_COLOR } from '@/v2/utils/ui'
 
@@ -20,7 +20,7 @@ const LIVE_REFRESH_MS = 60_000
 /** The simulation runs hourly, so Win % history older than this is refetched when the tab is shown again. */
 const WIN_PROBABILITY_MAX_AGE_MS = 60 * 60 * 1000
 
-export function createPoolContext() {
+function createPoolContext() {
   const route = useRoute()
   const router = useRouter()
 
@@ -183,7 +183,7 @@ export function createPoolContext() {
   }
 }
 
-export type PoolContext = ReturnType<typeof createPoolContext>
+type PoolContext = ReturnType<typeof createPoolContext>
 
 const KEY: InjectionKey<PoolContext> = Symbol('v2-pool')
 
@@ -197,6 +197,18 @@ export function usePoolContext(): PoolContext {
   const ctx = inject(KEY)
   if (!ctx) throw new Error('usePoolContext must be used inside the v2 pool shell')
   return ctx
+}
+
+/**
+ * A chart's own range picker: it starts on 30D, or on All for a finished season, and goes back to
+ * that when the season switches between the two.
+ */
+export function useChartRange() {
+  const { isCurrentSeason } = usePoolContext()
+  const start = computed<Range>(() => (isCurrentSeason.value ? DEFAULT_CHART_RANGE : 'all'))
+  const range = ref<Range>(start.value)
+  watch(start, (r) => (range.value = r))
+  return range
 }
 
 /** The pool's Win % history, loaded while the calling tab is open. */

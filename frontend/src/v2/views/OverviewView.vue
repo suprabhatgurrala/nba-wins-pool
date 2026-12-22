@@ -15,7 +15,7 @@ import RangePicker from '@/v2/components/RangePicker.vue'
 import WinProbabilityCard from '@/v2/components/WinProbabilityCard.vue'
 import { usePoolContext, useWinProbability } from '@/v2/composables/usePoolContext'
 import { showChanges, switchDesign } from '@/v2/utils/prefs'
-import { DEFAULT_CHART_RANGE, winProbabilityDeltas, type Range } from '@/v2/utils/range'
+import { winProbabilityDeltas, type Range } from '@/v2/utils/range'
 
 const {
   slug,
@@ -45,9 +45,6 @@ const selectedRange = computed<Range>({
   get: () => range.value,
   set: (r) => setQuery({ range: r }),
 })
-
-/** The chart starts on All for a finished season, 30D otherwise. */
-const chartRange = computed<Range>(() => (isCurrentSeason.value ? DEFAULT_CHART_RANGE : 'all'))
 
 /** Seasons from before the simulator have no runs: leave the card out rather than show it empty. */
 const showWinProb = computed(
@@ -174,7 +171,6 @@ const now = useNow({ interval: 10_000 })
             :roster="roster"
             :loading="winProbLoading"
             :error="winProbError"
-            :default-range="chartRange"
             :finished="!isCurrentSeason"
           />
         </template>

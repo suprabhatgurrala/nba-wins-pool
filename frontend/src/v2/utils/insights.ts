@@ -285,12 +285,12 @@ function winsAbovePrice(teams: TeamRow[]): { team: TeamRow; above: number }[] {
 }
 
 /** The drafted team furthest above what its price usually buys. */
-export function bestValue(teams: TeamRow[]): TeamRow | null {
+function bestValue(teams: TeamRow[]): TeamRow | null {
   return winsAbovePrice(teams)[0]?.team ?? null
 }
 
 /** The drafted team furthest below what its price usually buys. */
-export function biggestBust(teams: TeamRow[]): TeamRow | null {
+function biggestBust(teams: TeamRow[]): TeamRow | null {
   const ranked = winsAbovePrice(teams)
   return ranked[ranked.length - 1]?.team ?? null
 }

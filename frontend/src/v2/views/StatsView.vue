@@ -4,7 +4,7 @@
  * movers, hot and cold teams). Everything comes from data the pool already loads.
  */
 import { cardClass, cardPt, labelClass, tileClass } from '@/v2/utils/ui'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import Card from 'primevue/card'
 import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
 import type { TeamRow } from '@/types/leaderboard'
@@ -24,7 +24,6 @@ import {
 } from '@/v2/utils/insights'
 import {
   CHART_RANGES,
-  DEFAULT_CHART_RANGE,
   RANGES,
   deltaClass,
   formatDelta,
@@ -34,7 +33,7 @@ import {
 import { formatRecord as record } from '@/v2/utils/format'
 import { TRENDING } from '@/v2/utils/icons'
 import { teamLogo } from '@/v2/utils/teamLogo'
-import { usePoolContext, useWinProbability } from '@/v2/composables/usePoolContext'
+import { useChartRange, usePoolContext, useWinProbability } from '@/v2/composables/usePoolContext'
 
 const {
   liveError,
@@ -71,9 +70,7 @@ const chips = computed(() =>
 
 // Team movers: against the preseason projection, over 7D / 30D or the season
 // A finished season starts every range on All (Trending has none, so it keeps 7D)
-const chartRange = computed<Range>(() => (isCurrentSeason.value ? DEFAULT_CHART_RANGE : 'all'))
-const teamRange = ref<Range>(chartRange.value)
-watch(chartRange, (r) => (teamRange.value = r))
+const teamRange = useChartRange()
 const TEAM_RANGES = CHART_RANGES
 const teamWindow = computed(() =>
   teamRange.value === 'all' ? ('season' as const) : teamRange.value === '30d' ? 30 : 7,
@@ -179,18 +176,13 @@ const deltaCell = 'inline-block w-14 text-right'
                 :roster="rosterRows"
                 :loading="winProbLoading"
                 :error="winProbError"
-                :default-range="chartRange"
                 :finished="!isCurrentSeason"
               />
             </template>
           </Card>
           <Card :class="cardClass" :pt="{ body: 'p-0' }">
             <template #content>
-              <StatsWinsRace
-                :data="winsRaceData"
-                :roster="rosterRows"
-                :default-range="chartRange"
-              />
+              <StatsWinsRace :data="winsRaceData" :roster="rosterRows" />
             </template>
           </Card>
         </div>

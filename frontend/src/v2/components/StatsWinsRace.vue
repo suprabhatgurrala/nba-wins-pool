@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /** Wins Race in the v2 chart style: each roster's wins by day. Undrafted is left out. */
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import type { RosterRow } from '@/types/leaderboard'
-import { CHART_RANGES, DEFAULT_CHART_RANGE, rangeSpan, type Range } from '@/v2/utils/range'
+import { CHART_RANGES, rangeSpan } from '@/v2/utils/range'
 import { rankedRosters } from '@/v2/utils/insights'
-import { usePoolContext } from '@/v2/composables/usePoolContext'
+import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
 import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
@@ -14,15 +14,9 @@ const props = defineProps<{
   /** Rows name the roster in `roster`; older payloads used `owner`. */
   data: { data: { date: string; roster?: string; owner?: string; wins: number }[] } | null
   roster: RosterRow[]
-  /** The range to start on: All for a finished season. Changing it (a new season) resets the picker. */
-  defaultRange?: Range
 }>()
 
-const range = ref<Range>(props.defaultRange ?? DEFAULT_CHART_RANGE)
-watch(
-  () => props.defaultRange,
-  (r) => (range.value = r ?? DEFAULT_CHART_RANGE),
-)
+const range = useChartRange()
 const highlighted = ref(new Set<string>())
 
 const ranked = computed(() => rankedRosters(props.roster))

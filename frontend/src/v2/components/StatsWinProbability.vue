@@ -4,22 +4,20 @@
  * lines (both over the range). Roster chips beside the pie and under the plots highlight a roster
  * across all three. It opens on the pie, and the card takes the height of the view shown.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import type { RosterRow } from '@/types/leaderboard'
 import type { WinProbabilityHistory } from '@/types/winProbabilityHistory'
 import {
   CHART_RANGES,
   deltaClass,
   formatDelta,
-  DEFAULT_CHART_RANGE,
   formatWinPct,
   rangeSpan,
   winProbabilityDeltas,
-  type Range,
   currentWinProbabilities,
 } from '@/v2/utils/range'
 import { rankedRosters } from '@/v2/utils/insights'
-import { usePoolContext } from '@/v2/composables/usePoolContext'
+import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
 import { AREA, LINES, PIE } from '@/v2/utils/icons'
 import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
@@ -34,8 +32,6 @@ const props = defineProps<{
   error: string | null
   /** The season is over: the winner has 100%, everyone else 0%. */
   finished?: boolean
-  /** The range to start on: All for a finished season. Changing it (a new season) resets the picker. */
-  defaultRange?: Range
 }>()
 
 type View = 'pie' | 'area' | 'lines'
@@ -45,11 +41,7 @@ const VIEWS: { value: View; label: string; icon: string }[] = [
   { value: 'lines', label: 'Lines', icon: LINES },
 ]
 const view = ref<View>('pie')
-const range = ref<Range>(props.defaultRange ?? DEFAULT_CHART_RANGE)
-watch(
-  () => props.defaultRange,
-  (r) => (range.value = r ?? DEFAULT_CHART_RANGE),
-)
+const range = useChartRange()
 const highlighted = ref(new Set<string>())
 
 const { rosterColor: colorOf } = usePoolContext()
