@@ -4,7 +4,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import Drawer from 'primevue/drawer'
-import { setting, switchDesign } from '@/v2/utils/prefs'
+import { switchDesign } from '@/v2/utils/prefs'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import { RouterLink } from 'vue-router'
@@ -21,6 +21,7 @@ import { useWinProbabilityHistory } from '@/composables/useWinProbabilityHistory
 import PlayerAvatar from '@/components/common/PlayerAvatar.vue'
 import { useLeaderboard } from '@/composables/useLeaderboard'
 import { useTodayGames } from '@/composables/useTodayGames'
+import DesignBanner from '@/components/common/DesignBanner.vue'
 import TopBanner from '@/components/common/TopBanner.vue'
 import SiteHeader from '@/components/common/SiteHeader.vue'
 import { useWinsRaceData } from '@/composables/useWinsRaceData'
@@ -162,19 +163,9 @@ async function sharePool() {
   }
 }
 
-// The new design (beta), offered in the top banner (unless a live draft has it, or it was closed) and in the menu
-const hideDesignBanner = setting('hideDesignBanner')
-function dismissDesignBanner() {
-  hideDesignBanner.value = true
-  toast.add({
-    group: 'design-tip',
-    severity: 'info',
-    summary: 'Banner closed',
-    detail: 'You can still try the new design (beta) from the menu (☰) at the top right.',
-    life: 6000,
-  })
-}
-const tryNewDesign = () => switchDesign('new', `/pools/${route.params.slug}/season/${season.value}`)
+// The new design (beta), offered in the top banner (unless a live draft has it) and in the menu
+const newDesignPath = computed(() => `/pools/${route.params.slug}/season/${season.value}`)
+const tryNewDesign = () => switchDesign('new', newDesignPath.value)
 
 // Drawer & modals
 const showDrawer = ref(false)
@@ -393,14 +384,10 @@ watch(
     <template v-if="activeAuction" #top>
       <TopBanner :to="`/auctions/${activeAuction.id}`" />
     </template>
-    <template v-else-if="!hideDesignBanner" #top>
-      <TopBanner
-        data-design-banner
-        label="Try the new design (beta)"
-        :show-dot="false"
-        dismissible
-        @click="tryNewDesign"
-        @dismiss="dismissDesignBanner"
+    <template v-else #top>
+      <DesignBanner
+        :path="newDesignPath"
+        closed-detail="You can still try the new design (beta) from the menu (☰) at the top right."
       />
     </template>
     <template #left>

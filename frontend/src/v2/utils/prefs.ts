@@ -32,7 +32,7 @@ const SETTINGS = {
   showChanges: false,
   /** The new design has told this browser, once, that it can switch back from the menu. */
   seenDesignTip: false,
-  /** The classic season page's "Try the new design" banner was closed. */
+  /** The classic pages' "Try the new design" banner was closed. */
   hideDesignBanner: false,
 }
 type Settings = typeof SETTINGS
