@@ -43,7 +43,10 @@ test.describe('New design', () => {
 
     await tab(page, 'Stats').click();
     await expect(page).toHaveURL(onSeason('/stats'));
-    await expect(page.getByText('Win Probability', { exact: true }).first()).toBeVisible();
+    // "Win Probability" on wide screens, "Win %" on phones
+    await expect(
+      page.getByText(/^Win (Probability|%)$/).locator('visible=true').first(),
+    ).toBeVisible();
 
     await tab(page, 'Pool').click();
     await expect(page).toHaveURL(onSeason('/pool'));
@@ -52,7 +55,9 @@ test.describe('New design', () => {
 
   test('opens a roster from the leaderboard', async ({ page }) => {
     await page.goto(HOME);
-    await page.locator(`a[href*="/pools/${POOL}/participant/"]`).first().click();
+    // A roster's row expands to its teams and a Profile link
+    await page.locator('tbody tr').first().click();
+    await page.getByRole('link', { name: /'s profile$/ }).first().click();
 
     await expect(page).toHaveURL(onSeason('/participant/[^/?]+'));
     await expect(page.getByText('Season history', { exact: true })).toBeVisible();
