@@ -2,6 +2,11 @@ name: PR Checks
 on:
   pull_request:
 
+# A new push to a PR cancels that PR's older run, so the one self-hosted runner only tests the latest code
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     name: Containerized Tests
