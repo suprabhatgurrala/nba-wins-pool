@@ -78,6 +78,7 @@ const chips = computed(() =>
         :format-value="(v) => `${v.toFixed(1)}%`"
         :format-axis-value="(v) => `${Math.round(v)}%`"
         :y-step="10"
+        :end-label="(v) => `${v.toFixed(1)}%`"
         hourly
       />
       <RosterChips v-model="highlighted" :chips="chips" />

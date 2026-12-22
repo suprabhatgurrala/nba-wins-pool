@@ -5,7 +5,7 @@
  * gray, and highlighted lines get a soft gradient fill.
  */
 import { computed, ref, watch } from 'vue'
-import { onClickOutside, usePreferredReducedMotion } from '@vueuse/core'
+import { onClickOutside, useMediaQuery, usePreferredReducedMotion } from '@vueuse/core'
 import { use, graphic } from 'echarts/core'
 import type { EChartsOption, SeriesOption } from 'echarts'
 import VChart from 'vue-echarts'
@@ -53,7 +53,10 @@ const props = withDefaults(
     signed?: boolean
     /** Draw a firm line at zero. Leave it out when a roster's own line runs along zero. */
     zeroLine?: boolean
-    /** Name each line at its right end, with this text after the name. */
+    /**
+     * Name each line at its right end, with this text after the name. Phones leave the names out, so
+     * the lines get the full width.
+     */
     endLabel?: (v: number) => string
     /** Dates to mark with a dashed vertical line. */
     milestones?: { t: number; label: string }[]
@@ -73,6 +76,7 @@ const props = withDefaults(
 
 const MUTED = '#3f3f46'
 const reducedMotion = usePreferredReducedMotion()
+const isPhone = useMediaQuery('(max-width: 639px)')
 const chart = ref<InstanceType<typeof VChart>>()
 
 /**
@@ -165,7 +169,7 @@ const option = computed<EChartsOption>(() => {
         }),
       ...(props.endLabel && {
         endLabel: {
-          show: true,
+          show: !isPhone.value,
           distance: 6,
           formatter: (p: any) => `{dot|●} {name|${l.name}} {value|${props.endLabel!(p.value[1])}}`,
           rich: {
@@ -203,7 +207,7 @@ const option = computed<EChartsOption>(() => {
     series,
     grid: {
       left: 4,
-      right: props.endLabel ? 92 : 8,
+      right: props.endLabel && !isPhone.value ? 92 : 8,
       top: props.milestones?.length ? 22 : 12,
       bottom: 44,
       containLabel: true,

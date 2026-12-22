@@ -243,6 +243,7 @@ const chips = computed(() =>
         :stacked="view === 'area'"
         :y-max="view === 'area' ? 100 : undefined"
         :y-step="view === 'area' ? 25 : 10"
+        :end-label="view === 'lines' ? (v) => `${v.toFixed(1)}%` : undefined"
         hourly
       />
       <RosterChips v-model="highlighted" :chips="chips" />
