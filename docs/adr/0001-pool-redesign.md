@@ -114,9 +114,12 @@ Everything is computed from data the pool already loads (`v2/utils/insights.ts`)
 | --- | --- |
 | <img src="0001-pool-redesign/menu-phone.png" width="300"> | <img src="0001-pool-redesign/menu-desktop.png" width="600"> |
 
-- **From classic:** editing the pool, the rules, the auction and setup.
-- **Settings:** auto-pin and "Reset site settings".
-- **At the bottom:** the switch back to classic.
+- **Header:** the pool name, season and description, as in classic, beside the close button.
+- **Groups of rows:**
+  - the rules, open to start;
+  - the season's auction, with its status, and loading its rosters;
+  - "Manage": editing the pool, rosters and creating a season;
+  - "Site settings (this browser only)": auto-pin, "Reset site settings" and the switch back to classic.
 
 ## Consequences
 

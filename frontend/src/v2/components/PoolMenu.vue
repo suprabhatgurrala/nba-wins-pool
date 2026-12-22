@@ -1,18 +1,16 @@
 <script setup lang="ts">
 /**
- * The pool's Menu drawer: the classic season page's menu, minus what the v2 shell already does
- * (Share is in the header, seasons are in the season picker, rosters are on the leaderboard).
- * Keeps editing the pool, the rules, creating a season, the auction and managing rosters.
+ * The pool's Menu drawer, as grouped rows: the rules (open to start), the season's auction, managing
+ * the pool (edit, rosters, a new season) and this browser's site settings. Share is in the header,
+ * seasons are in the season picker and rosters are on the leaderboard, so they aren't here.
  */
 import { autoPinRosters, resetSettings, switchDesign } from '@/v2/utils/prefs'
 import { useConfirm } from 'primevue/useconfirm'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Drawer from 'primevue/drawer'
 import Message from 'primevue/message'
-import Panel from 'primevue/panel'
 import Select from 'primevue/select'
 import PoolForm from '@/components/pool/PoolForm.vue'
 import AuctionForm from '@/components/pool/AuctionForm.vue'
@@ -23,6 +21,8 @@ import { usePools } from '@/composables/usePools'
 import { usePoolSeasons } from '@/composables/usePoolSeasons'
 import type { AuctionCreate, AuctionUpdate, PoolUpdate } from '@/types/pool'
 import { usePoolContext } from '@/v2/composables/usePoolContext'
+import MenuGroup from './MenuGroup.vue'
+import MenuRow from './MenuRow.vue'
 
 const visible = defineModel<boolean>('visible', { required: true })
 
@@ -50,7 +50,26 @@ const overview = computed(() => page.value?.overview ?? null)
 const poolSeasons = computed(() => page.value?.seasons ?? [])
 const currentPoolSeason = computed(() => poolSeasons.value.find((s) => s.season === season.value))
 const auction = computed(() => page.value?.auctions.find((a) => a.season === season.value) ?? null)
+/** The auction's state and its day: "Completed Oct 18, 2026", "Live · started Oct 18, 2026". */
+const auctionStatus = computed(() => {
+  const a = auction.value
+  const day = (iso?: string | null) =>
+    iso
+      ? new Date(iso).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        })
+      : null
+  if (a?.status === 'completed') return ['Completed', day(a.completed_at)].filter(Boolean).join(' ')
+  if (a?.status === 'active') {
+    const started = day(a.started_at)
+    return started ? `Live · started ${started}` : 'Live'
+  }
+  return 'Not started'
+})
 const rules = computed(() => pool.value?.rules || overview.value?.rules)
+const description = computed(() => pool.value?.description || overview.value?.description)
 
 /** This season's rosters, for auto-pin; a roster kept from an earlier season stays listed. */
 const rosterNames = computed(() => {
@@ -58,6 +77,11 @@ const rosterNames = computed(() => {
   const chosen = autoPinRoster.value
   return chosen && !names.includes(chosen) ? [...names, chosen] : names
 })
+/** Auto-pin's choices: no one, or one of this season's rosters. */
+const autoPinOptions = computed(() => [
+  { label: 'No one', value: null },
+  ...rosterNames.value.map((n) => ({ label: n, value: n })),
+])
 /** The roster whose games this pool pins by itself, in this browser. */
 const autoPinRoster = computed<string | null>({
   get: () => autoPinRosters.value[slug.value] ?? null,
@@ -68,6 +92,8 @@ const autoPinRoster = computed<string | null>({
     autoPinRosters.value = next
   },
 })
+
+const rulesOpen = ref(true)
 
 // Edit pool and season
 const showEdit = ref(false)
@@ -194,144 +220,139 @@ async function openRosters() {
 </script>
 
 <template>
-  <Drawer v-model:visible="visible" dismissable position="right">
+  <Drawer
+    v-model:visible="visible"
+    dismissable
+    position="right"
+    :pt="{ header: { class: '!items-start' } }"
+  >
+    <!-- The pool's name shares the top row with the close button -->
     <template #header>
-      <Button
-        icon="pi pi-pencil"
-        label="Edit"
-        size="small"
-        variant="outlined"
-        :disabled="!pool"
-        @click="showEdit = true"
-      />
-    </template>
-    <div class="flex min-h-full flex-col gap-4">
-      <div>
-        <p class="font-extrabold text-2xl text-primary">{{ pool?.name || overview?.name }}</p>
-        <p class="italic">{{ season }}</p>
-        <p class="text-surface-400">{{ pool?.description || overview?.description }}</p>
-      </div>
-
-      <Panel toggleable>
-        <template #header>
-          <p class="font-semibold text-lg text-surface-400"><i class="pi pi-clipboard" /> Rules</p>
-        </template>
-        <p v-if="rules" class="whitespace-pre-line max-h-24 md:max-h-none overflow-y-auto">
-          {{ rules }}
+      <div class="min-w-0">
+        <p class="text-2xl font-extrabold leading-tight text-primary">
+          {{ pool?.name || overview?.name }}
         </p>
-        <p v-else class="italic">No rules!</p>
-      </Panel>
+        <p class="italic">{{ season }}</p>
+        <p v-if="description" class="line-clamp-2 text-sm text-surface-400">{{ description }}</p>
+      </div>
+    </template>
+    <div class="flex min-h-full flex-col gap-5">
+      <MenuGroup>
+        <MenuRow
+          icon="pi pi-clipboard"
+          title="Rules"
+          :aria-expanded="rulesOpen"
+          @click="rulesOpen = !rulesOpen"
+        >
+          <i
+            class="pi pi-chevron-down text-xs text-surface-500 transition-transform"
+            :class="{ 'rotate-180': rulesOpen }"
+          ></i>
+        </MenuRow>
+        <p
+          v-if="rulesOpen"
+          class="max-h-60 overflow-y-auto whitespace-pre-line border-t border-[var(--p-content-border-color)] px-3 py-2.5 text-sm text-surface-400"
+        >
+          {{ rules || 'No rules yet.' }}
+        </p>
+      </MenuGroup>
 
-      <Panel toggleable>
-        <template #header>
-          <p class="font-semibold text-lg text-surface-400">
-            <i class="pi pi-hammer" /> Auction Draft
-          </p>
-        </template>
-        <div class="flex flex-col gap-2">
-          <Button
-            v-if="auction"
-            class="w-full"
-            icon="pi pi-arrow-right"
-            icon-pos="right"
-            :label="`View ${season} Auction`"
-            variant="outlined"
-            @click="router.push({ name: 'auction-overview', params: { auctionId: auction.id } })"
-          />
-          <Button
-            v-else
-            class="w-full"
-            icon="pi pi-plus"
-            icon-pos="right"
-            label="Create Auction"
-            variant="outlined"
-            severity="contrast"
-            :disabled="!pool"
-            @click="showCreateAuction = true"
-          />
-          <Button
-            v-if="auction?.status === 'completed'"
-            class="w-full"
-            icon="pi pi-download"
-            icon-pos="right"
-            label="Load Rosters from Auction"
-            variant="outlined"
-            severity="contrast"
-            :loading="importing"
-            :disabled="importing"
-            @click="importAuctionRosters"
-          />
+      <MenuGroup :label="`${season} auction`">
+        <MenuRow
+          v-if="auction"
+          icon="pi pi-hammer"
+          title="View auction"
+          :sub="auctionStatus"
+          trailing="chevron"
+          @click="router.push({ name: 'auction-overview', params: { auctionId: auction.id } })"
+        />
+        <MenuRow
+          v-else
+          icon="pi pi-hammer"
+          title="Create auction"
+          :sub="`None for ${season} yet`"
+          trailing="plus"
+          :disabled="!pool"
+          @click="showCreateAuction = true"
+        />
+        <MenuRow
+          v-if="auction?.status === 'completed'"
+          icon="pi pi-download"
+          title="Load rosters from auction"
+          :trailing="importing ? 'spinner' : undefined"
+          :disabled="importing"
+          @click="importAuctionRosters"
+        />
+        <template #after>
           <Message v-if="importError" severity="error" size="small">{{ importError }}</Message>
-          <Message v-if="importMessage" severity="success" size="small">
-            {{ importMessage }}
-          </Message>
-        </div>
-      </Panel>
-
-      <Panel toggleable>
-        <template #header>
-          <p class="font-semibold text-lg text-surface-400"><i class="pi pi-cog" /> Setup</p>
+          <Message v-if="importMessage" severity="success" size="small">{{
+            importMessage
+          }}</Message>
         </template>
-        <div class="flex flex-col gap-2">
-          <Button
-            v-if="auction?.status !== 'active'"
-            class="w-full"
-            icon="pi pi-user-edit"
-            icon-pos="right"
-            label="Manage Rosters"
-            variant="outlined"
-            severity="contrast"
-            :disabled="!pool"
-            @click="openRosters"
-          />
-          <Button
-            class="w-full"
-            icon="pi pi-plus"
-            icon-pos="right"
-            label="Create Season"
-            variant="outlined"
-            severity="contrast"
-            :disabled="!pool"
-            @click="showCreateSeason = true"
-          />
-        </div>
-      </Panel>
+      </MenuGroup>
 
-      <Panel toggleable>
-        <template #header>
-          <p class="font-semibold text-lg text-surface-400">
-            <i class="pi pi-sliders-h" /> Settings
-          </p>
-        </template>
-        <div class="flex flex-col gap-2">
-          <label for="auto-pin" class="text-sm text-surface-400">Auto-pin games for</label>
+      <MenuGroup label="Manage">
+        <MenuRow
+          icon="pi pi-pencil"
+          title="Edit pool"
+          sub="Name, description and rules"
+          trailing="chevron"
+          :disabled="!pool"
+          @click="showEdit = true"
+        />
+        <MenuRow
+          v-if="auction?.status !== 'active'"
+          icon="pi pi-users"
+          title="Manage rosters"
+          :sub="`${page?.rosters?.length ?? 0} in ${season}`"
+          trailing="chevron"
+          :disabled="!pool"
+          @click="openRosters"
+        />
+        <MenuRow
+          icon="pi pi-calendar-plus"
+          title="Create season"
+          :sub="`${poolSeasons.length} season${poolSeasons.length === 1 ? '' : 's'} so far`"
+          trailing="plus"
+          :disabled="!pool"
+          @click="showCreateSeason = true"
+        />
+      </MenuGroup>
+
+      <MenuGroup label="Site settings" note="(this browser only)" class="mt-auto">
+        <MenuRow as="div" icon="pi pi-thumbtack" title="Auto-pin games">
+          <template #title>
+            <label for="auto-pin" class="whitespace-nowrap">Auto-pin games</label>
+          </template>
+          <!-- The choice reads like the other rows' grey state text; "No one" clears it -->
           <Select
             v-model="autoPinRoster"
             input-id="auto-pin"
-            :options="rosterNames"
+            :options="autoPinOptions"
+            option-label="label"
+            option-value="value"
             placeholder="No one"
-            show-clear
-            class="w-full !bg-transparent"
+            size="small"
+            class="shrink-0 !border-0 !bg-transparent !shadow-none"
+            :pt="{
+              label: { class: '!pr-1 text-right text-sm text-surface-400' },
+              dropdown: { class: '!w-auto text-surface-500' },
+            }"
           />
-          <Button
-            class="mt-2 w-full"
-            icon="pi pi-eraser"
-            icon-pos="right"
-            label="Reset Site Settings"
-            variant="outlined"
-            severity="contrast"
-            @click="confirmReset"
-          />
-        </div>
-      </Panel>
-
-      <button
-        type="button"
-        class="mt-auto self-start pt-2 text-sm text-surface-400 hover:text-surface-0"
-        @click="switchDesign('classic', `/pools/${slug}/season/${season}`)"
-      >
-        <i class="pi pi-replay mr-1 text-xs"></i>Switch to the classic design
-      </button>
+        </MenuRow>
+        <MenuRow
+          icon="pi pi-eraser"
+          title="Reset site settings"
+          sub="Stars, home, pins, etc."
+          @click="confirmReset"
+        />
+        <MenuRow
+          icon="pi pi-replay"
+          title="Switch to the classic design"
+          sub="You can come back from its banner"
+          @click="switchDesign('classic', `/pools/${slug}/season/${season}`)"
+        />
+      </MenuGroup>
     </div>
   </Drawer>
 
