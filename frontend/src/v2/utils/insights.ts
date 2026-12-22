@@ -146,8 +146,10 @@ export interface Headline {
   arrow?: 'up' | 'down'
   /** The roster it's about, e.g. "Rishi". */
   who: string
-  /** The team it's about, if any, e.g. "LAL": shown before the roster with its color. */
+  /** The team it's about, if any, e.g. "LAL": shown with its logo before the roster's color. */
   team?: string
+  /** That team's logo URL. */
+  logo?: string
   /** The roster it's about, for its color. */
   roster: string | null
 }
@@ -200,6 +202,7 @@ export function headlines(
       value: `${hot[0].wins}-${hot[0].losses}`,
       who: hot[0].team.name,
       team: hot[0].team.abbreviation,
+      logo: hot[0].team.logo_url,
       roster: hot[0].team.name,
     })
   }
@@ -335,6 +338,7 @@ export function seasonHeadlines(
       unit: `W for $${t.auction_price}`,
       who: t.name,
       team: t.abbreviation,
+      logo: t.logo_url,
       roster: t.name,
     })
   }

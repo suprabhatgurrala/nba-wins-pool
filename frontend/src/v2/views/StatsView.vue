@@ -152,6 +152,7 @@ const deltaCell = 'inline-block w-14 text-right'
           </span>
           <span class="flex min-w-0 items-center gap-1.5 text-xs text-surface-400">
             <template v-if="h.team">
+              <img :src="teamLogo(h.logo)" alt="" class="-mr-0.5 size-4 shrink-0" />
               <span>{{ h.team }}</span>
               <span
                 class="h-3 w-[3px] shrink-0 rounded-full"
