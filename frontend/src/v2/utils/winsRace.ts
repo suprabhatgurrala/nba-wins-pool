@@ -11,20 +11,16 @@ export interface DayRecord {
 /** Each roster's record at the end of each day, by roster name and then by day (ms, at noon). */
 export type RecordsByRoster = Map<string, Map<number, DayRecord>>
 
-/** Rows name the roster in `roster`; older payloads used `owner`. */
-export type WinsRaceRow = Omit<WinsRaceItem, 'roster'> & { roster?: string; owner?: string }
-
 /** A calendar day ("2026-12-21") as a time on the chart: noon, so no time zone moves it to another day. */
 export const chartDay = (date: string) => Date.parse(`${date}T12:00:00`)
 
 /** The records of the rosters in `names`; anyone else (Undrafted) is left out. */
-export function recordsByRoster(rows: WinsRaceRow[], names: Set<string>): RecordsByRoster {
+export function recordsByRoster(rows: WinsRaceItem[], names: Set<string>): RecordsByRoster {
   const out: RecordsByRoster = new Map()
-  for (const row of rows) {
-    const name = row.roster ?? row.owner
-    if (!name || !names.has(name)) continue
-    if (!out.has(name)) out.set(name, new Map())
-    out.get(name)!.set(chartDay(row.date), { wins: row.wins, losses: row.losses ?? 0 })
+  for (const { date, roster, wins, losses } of rows) {
+    if (!names.has(roster)) continue
+    if (!out.has(roster)) out.set(roster, new Map())
+    out.get(roster)!.set(chartDay(date), { wins, losses })
   }
   return out
 }

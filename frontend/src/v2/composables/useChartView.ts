@@ -1,6 +1,6 @@
 /**
  * The view a chart card shows, out of `views`: the first until one is picked, and again when the picked
- * one is no longer offered (an experiment switched off, or a season without its data).
+ * one is no longer offered (its experiment was switched off).
  */
 import { computed, ref, type Ref } from 'vue'
 

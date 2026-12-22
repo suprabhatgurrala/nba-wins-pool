@@ -25,11 +25,6 @@ describe('recordsByRoster', () => {
     expect([...records.keys()]).toEqual(['Alice', 'Bob'])
     expect(records.get('Bob')!.get(chartDay(DAY_2))).toEqual({ wins: 3, losses: 4 })
   })
-
-  it('reads older payloads: `owner` for the roster, and no losses', () => {
-    const records = recordsByRoster([{ date: DAY_1, owner: 'Alice', wins: 2 }], names)
-    expect(records.get('Alice')!.get(chartDay(DAY_1))).toEqual({ wins: 2, losses: 0 })
-  })
 })
 
 describe('winsRacePoints', () => {
