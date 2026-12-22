@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Win Probability for the Stats tab: a pie (now, with the change over the range) and lines (over the
- * range), plus a stacked area when the menu's "Extra charts" is on. Roster chips beside the pie and under the plots highlight a roster
+ * range), plus a stacked area when it is on in the menu's dev tools. Roster chips beside the pie and under the plots highlight a roster
  * across all three. It opens on the pie, and the card takes the height of the view shown.
  */
 import { computed, ref } from 'vue'
@@ -19,7 +19,7 @@ import {
 import { rankedRosters } from '@/v2/utils/insights'
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
 import { AREA, LINES, PIE } from '@/v2/utils/icons'
-import { extraCharts, phoneLabels } from '@/v2/utils/prefs'
+import { extraViews, phoneLabels } from '@/v2/utils/prefs'
 import CardHeader from './CardHeader.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
@@ -41,9 +41,11 @@ const VIEWS: { value: View; label: string; icon: string }[] = [
   { value: 'area', label: 'Area', icon: AREA },
   { value: 'lines', label: 'Lines', icon: LINES },
 ]
-const views = computed(() => VIEWS.filter((v) => v.value !== 'area' || extraCharts.value))
+const views = computed(() =>
+  VIEWS.filter((v) => v.value !== 'area' || extraViews.value.includes('winProbabilityArea')),
+)
 const picked = ref<View>('pie')
-/** Turning the extra charts off while on the area goes back to the pie. */
+/** Turning the area off while on it goes back to the pie. */
 const view = computed<View>({
   get: () => (views.value.some((v) => v.value === picked.value) ? picked.value : 'pie'),
   set: (v) => (picked.value = v),

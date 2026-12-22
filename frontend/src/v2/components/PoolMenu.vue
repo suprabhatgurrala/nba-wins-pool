@@ -1,27 +1,18 @@
 <script setup lang="ts">
 /**
  * The pool's Menu drawer, as grouped rows: the rules (open to start), the season's auction, managing
- * the pool (edit, rosters, a new season) and this browser's site settings. The Stats tab adds its
- * chart settings. Share is in the header,
+ * the pool (edit, rosters, a new season) and this browser's site settings, with the
+ * dev tools folded away last. Share is in the header,
  * seasons are in the season picker and rosters are on the leaderboard, so they aren't here.
  */
-import {
-  autoPinRosters,
-  extraCharts,
-  phoneLabels,
-  resetSettings,
-  switchDesign,
-  type LabelledChart,
-} from '@/v2/utils/prefs'
-import { useMediaQuery } from '@vueuse/core'
+import { autoPinRosters, resetSettings, switchDesign } from '@/v2/utils/prefs'
 import { useConfirm } from 'primevue/useconfirm'
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import Dialog from 'primevue/dialog'
 import Drawer from 'primevue/drawer'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
-import ToggleSwitch from 'primevue/toggleswitch'
 import PoolForm from '@/components/pool/PoolForm.vue'
 import AuctionForm from '@/components/pool/AuctionForm.vue'
 import ManageRostersDialog from '@/components/pool/ManageRostersDialog.vue'
@@ -35,30 +26,13 @@ import { useStarredPools } from '@/v2/composables/useStarredPools'
 import { HOME } from '@/v2/utils/icons'
 import { chipClass } from '@/v2/utils/ui'
 import AppIcon from './AppIcon.vue'
+import MenuDevTools from './MenuDevTools.vue'
 import MenuGroup from './MenuGroup.vue'
 import MenuRow from './MenuRow.vue'
 
 const visible = defineModel<boolean>('visible', { required: true })
 
-const route = useRoute()
 const router = useRouter()
-/** The chart settings show only where they apply: the Stats tab, and the labels one only on phones. */
-const onStats = computed(() => route.name === 'v2-pool-stats')
-const isPhone = useMediaQuery('(max-width: 639px)')
-const LABELLED_CHARTS: { value: LabelledChart; label: string }[] = [
-  { value: 'winProbability', label: 'Win Probability' },
-  { value: 'winsRace', label: 'Wins Race' },
-]
-/** Line labels: on for every chart at first, then for the ones picked; picking none turns it off. */
-const lineLabels = computed<boolean>({
-  get: () => phoneLabels.value.length > 0,
-  set: (on) => (phoneLabels.value = on ? LABELLED_CHARTS.map((c) => c.value) : []),
-})
-function toggleLabels(chart: LabelledChart) {
-  phoneLabels.value = phoneLabels.value.includes(chart)
-    ? phoneLabels.value.filter((c) => c !== chart)
-    : [...phoneLabels.value, chart]
-}
 const confirm = useConfirm()
 
 function confirmReset() {
@@ -314,40 +288,6 @@ async function openRosters() {
         </p>
       </MenuGroup>
 
-      <MenuGroup v-if="onStats" label="Charts" note="(this browser only)">
-        <MenuRow v-if="isPhone" as="div" icon="pi pi-tag" title="Line labels">
-          <template #title><label for="chart-labels">Line labels</label></template>
-          <ToggleSwitch v-model="lineLabels" input-id="chart-labels" class="shrink-0" />
-        </MenuRow>
-        <!-- Lined up under the row's title -->
-        <div
-          v-if="isPhone && lineLabels"
-          class="flex flex-wrap gap-2 pr-3 pb-3 pl-[52px]"
-          role="group"
-          aria-label="Charts with line labels"
-        >
-          <button
-            v-for="c in LABELLED_CHARTS"
-            :key="c.value"
-            type="button"
-            :class="chipClass(phoneLabels.includes(c.value))"
-            :aria-pressed="phoneLabels.includes(c.value)"
-            @click="toggleLabels(c.value)"
-          >
-            {{ c.label }}
-          </button>
-        </div>
-        <MenuRow
-          as="div"
-          icon="pi pi-chart-line"
-          title="Extra charts"
-          sub="Win % area and last place"
-        >
-          <template #title><label for="extra-charts">Extra charts</label></template>
-          <ToggleSwitch v-model="extraCharts" input-id="extra-charts" class="shrink-0" />
-        </MenuRow>
-      </MenuGroup>
-
       <MenuGroup :label="`${season} auction`">
         <MenuRow
           v-if="auction"
@@ -444,6 +384,8 @@ async function openRosters() {
           @click="switchDesign('classic', `/pools/${slug}/season/${season}`)"
         />
       </MenuGroup>
+
+      <MenuDevTools />
     </div>
   </Drawer>
 

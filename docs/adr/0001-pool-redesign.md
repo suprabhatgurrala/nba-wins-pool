@@ -87,8 +87,8 @@ The new design lives in `frontend/src/v2/` (`views`, `components`, `composables`
 - **Headline cards:**
   - during the season: biggest riser, best week, hottest team and most above projection;
   - for a finished season: winning margin, best value, biggest bust and lead changes. Value and bust compare each team's wins with what its price usually bought that season.
-- **Win Probability:** as a pie or lines, or a stacked area with "Extra charts" on in the menu. The middle of the pie shows the change over the range. Seasons without Sim runs show only the pie.
-- **Wins Race:** each roster's games above or below .500 or its total wins, or wins ahead of last place with "Extra charts" on.
+- **Win Probability:** as a pie or lines, or a stacked area when turned on in the menu's dev tools. The middle of the pie shows the change over the range. Seasons without Sim runs show only the pie.
+- **Wins Race:** each roster's games above or below .500 or its total wins, or wins ahead of last place when turned on in the dev tools.
 - **Insight cards:** Team movers (teams beating or falling short of their preseason projection) and Trending (the best and worst records over 7 or 30 days).
 - **Desktop layout:** the charts on the left (70%), the insight cards beside them (30%).
 
@@ -119,10 +119,10 @@ Everything is computed from data the pool already loads (`v2/utils/insights.ts`)
 - **Below it:** the pool name, season and description, as in classic.
 - **Groups of rows:**
   - the rules, open to start;
-  - on the Stats tab, "Charts (this browser only)": the extra charts and, on phones, which charts have line labels;
   - the season's auction, with its status, and loading its rosters;
   - "Manage": editing the pool, rosters and creating a season;
-  - "Site settings (this browser only)": auto-pin, "Reset site settings" and the switch back to classic.
+  - "Site settings (this browser only)": auto-pin, "Reset site settings" and the switch back to classic;
+  - "Dev tools", folded: which charts have line labels on phones, and the extra charts.
 
 ## Consequences
 

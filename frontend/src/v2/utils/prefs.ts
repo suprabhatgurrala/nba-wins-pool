@@ -25,6 +25,8 @@ export const homePoolSlug = useLocalStorage<string | null>(`${KEY}.homePool`, nu
 
 /** The line charts that can name their lines at the right end. */
 export type LabelledChart = 'winProbability' | 'winsRace'
+/** Chart views that are off by default: Win Probability's area and the Wins Race's last place. */
+export type ExtraView = 'winProbabilityArea' | 'winsRaceLast'
 
 /**
  * View toggles, one stored object for all pages. Add a toggle here with its default; a browser that
@@ -35,8 +37,8 @@ const SETTINGS = {
   showChanges: false,
   /** The charts that name their lines on phones too, as they all do on wider screens. */
   phoneLabels: [] as LabelledChart[],
-  /** The Stats charts also offer Win Probability's area view and the Wins Race's last place view. */
-  extraCharts: false,
+  /** Chart views left out of the Stats tab's selectors unless turned on. */
+  extraViews: [] as ExtraView[],
   /** The new design has told this browser, once, that it can switch back from the menu. */
   seenDesignTip: false,
   /** The classic season page's "Try the new design" banner was closed. */
@@ -57,7 +59,7 @@ export function setting<K extends keyof Settings>(key: K): WritableComputedRef<S
 
 export const showChanges = setting('showChanges')
 export const phoneLabels = setting('phoneLabels')
-export const extraCharts = setting('extraCharts')
+export const extraViews = setting('extraViews')
 
 /**
  * Pinned game cards: they sort to the front of the games strip. Pins belong to a pool, since its
