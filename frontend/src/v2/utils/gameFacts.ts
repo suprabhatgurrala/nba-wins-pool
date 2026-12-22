@@ -8,8 +8,8 @@
  * 3. "Ejnar going for 3–0"             3. "Ejnar 3–0 today"
  * 4. "LAL 4–0 this week"               4. "LAL 4–0 this week"
  * 5. "CHA win: Zahra ties Josiah"     5. "Zahra tied Josiah"
- * 6. "LAL $46 vs DEN $3"               6. "$3 DAL beat $46 CHI"
- * 7. the arena                         7. the arena
+ * 6. the arena                         6. "$3 DAL beat $46 CHI"
+ *                                     7. the arena
  *
  * A position change between two owners, or an owner's run of wins today, is told on one card only:
  * the first in the strip.
@@ -20,7 +20,7 @@ import type { RosterRow, TeamRow, TodayGame } from '@/types/leaderboard'
 const STREAK_MIN_WINS = 4
 /** An owner this many wins up today, with no losses, is "going for" one more. */
 const OWNER_DAY_MIN_WINS = 2
-/** Draft prices this far apart (both ways) are worth a mention. */
+/** A win by a team drafted this much cheaper (both ways) is worth a mention. */
 const PRICE_RATIO = 3
 const PRICE_MIN_GAP = 30
 
@@ -152,11 +152,6 @@ export function gameFacts(
       return `${game[`${even.side}_team_tricode`]} win: ${even.move!.owner} ties ${even.move!.past}`
     }
 
-    const prices = priceGap(game)
-    if (prices) {
-      return SIDES.map((s) => `${game[`${s}_team_tricode`]} $${prices[s]}`).join(' vs ')
-    }
-
     return fallsBack(game) ? arena(game) : null
   }
 
@@ -217,7 +212,7 @@ export function gameFacts(
     return best ? `${best.abbreviation} ${best.wins_last7}–0 this week` : null
   }
 
-  /** Both teams' draft prices, when they're far enough apart to mention. */
+  /** Both teams' draft prices, when they're far enough apart for a win by the cheap one to be an upset. */
   function priceGap(game: TodayGame): Record<Side, number> | null {
     const away = teamByTricode.get(game.away_team_tricode)?.auction_price
     const home = teamByTricode.get(game.home_team_tricode)?.auction_price
