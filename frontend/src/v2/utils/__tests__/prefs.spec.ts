@@ -17,7 +17,7 @@ class MemoryStorage {
   }
 }
 
-/** prefs.ts moves the old keys when it loads, so each test loads a fresh copy. */
+/** prefs.ts drops the old keys when it loads, so each test loads a fresh copy. */
 const loadPrefs = async () => {
   vi.resetModules()
   return import('@/v2/utils/prefs')
@@ -29,22 +29,12 @@ describe('storage keys', () => {
     return () => vi.unstubAllGlobals()
   })
 
-  it('moves the old nwp keys to wp', async () => {
+  it('drops the old nwp keys and keeps the wp ones', async () => {
     localStorage.setItem('nwp.design', 'new')
-    localStorage.setItem('nwp.v2.starredPools', '["sg"]')
-    localStorage.setItem('nwp.v2.homePool', 'sg')
+    localStorage.setItem('nwp.v2.starredPools', '[]')
+    localStorage.setItem('wp.design', 'new')
     const prefs = await loadPrefs()
     expect(prefs.readDesign()).toBe('new')
-    expect(prefs.starredSlugs.value).toEqual(['sg'])
-    expect(prefs.homePoolSlug.value).toBe('sg')
     expect(Object.keys(localStorage).filter((k) => k.startsWith('nwp.'))).toEqual([])
-  })
-
-  it('keeps a wp value already set over an old one', async () => {
-    localStorage.setItem('wp.design', 'classic')
-    localStorage.setItem('nwp.design', 'new')
-    const prefs = await loadPrefs()
-    expect(prefs.readDesign()).toBe('classic')
-    expect(localStorage.getItem('nwp.design')).toBeNull()
   })
 })

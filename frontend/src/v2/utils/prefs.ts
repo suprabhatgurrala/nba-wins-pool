@@ -9,23 +9,13 @@ import { useLocalStorage } from '@vueuse/core'
 const KEY = 'wp'
 
 /**
- * Keys this browser may still have from before the rename (`nwp.design`, `nwp.v2.*`): move each to
- * its `wp.` name once, unless that's already set. Safe to delete once old browsers have moved over.
+ * The keys before the rename (`nwp.*`) only ever held defaults (nothing could opt a browser in to
+ * the new design then), so they're dropped rather than moved. Safe to delete after a release or two.
  */
-function migrateKeys() {
-  if (typeof localStorage === 'undefined') return
-  const moves: [string, string][] = [['nwp.design', `${KEY}.design`]]
-  for (const old of Object.keys(localStorage)) {
-    if (old.startsWith('nwp.v2.')) moves.push([old, `${KEY}.${old.slice('nwp.v2.'.length)}`])
-  }
-  for (const [from, to] of moves) {
-    const value = localStorage.getItem(from)
-    if (value === null) continue
-    if (localStorage.getItem(to) === null) localStorage.setItem(to, value)
-    localStorage.removeItem(from)
-  }
+if (typeof localStorage !== 'undefined') {
+  for (const key of Object.keys(localStorage))
+    if (key.startsWith('nwp.')) localStorage.removeItem(key)
 }
-migrateKeys()
 
 /** Starred pools, by slug. */
 export const starredSlugs = useLocalStorage<string[]>(`${KEY}.starredPools`, [])
