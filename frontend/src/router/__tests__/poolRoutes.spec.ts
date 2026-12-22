@@ -28,7 +28,7 @@ describe('pool routes', () => {
   it.each([
     ['/pools/sg', 'v2-pool-overview', {}],
     ['/pools/sg/season/2024-25', 'v2-pool-overview', { season: '2024-25' }],
-    ['/pools/sg/participant/Ejnar', 'v2-pool-pool', {}],
+    ['/pools/sg/participant/Ejnar', 'v2-pool-roster', {}],
     ['/pools/sg/stats', 'v2-pool-stats', {}],
   ])('new: %s opens %s', async (path, name, query) => {
     expect(await land('new', path)).toEqual([name, query])

@@ -15,6 +15,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import Card from 'primevue/card'
 import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
 import LiveDot from '@/components/common/LiveDot.vue'
+import BackLink from '@/v2/components/BackLink.vue'
 import { useTeamColors } from '@/composables/useTeamColors'
 import { useTodayGames } from '@/composables/useTodayGames'
 import BoxScoreTable from '@/v2/components/BoxScoreTable.vue'
@@ -222,9 +223,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
 <template>
   <AdaptiveWidth max="72rem" class="flex flex-col gap-4 px-4 pb-8">
     <div class="-mb-1 flex items-center justify-between text-sm">
-      <RouterLink :to="gamesTab" class="flex items-center gap-1 text-primary hover:underline">
-        <i class="pi pi-chevron-left text-xs"></i>All games
-      </RouterLink>
+      <BackLink :to="gamesTab" label="All games" />
       <a
         v-if="game?.game_url"
         :href="game.game_url"
@@ -316,7 +315,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                     </p>
                     <RouterLink
                       v-if="s.owner"
-                      :to="{ name: 'pool-participant-history', params: { slug, name: s.owner } }"
+                      :to="{ name: 'v2-pool-roster', params: { slug, name: s.owner } }"
                       class="max-w-full truncate text-sm text-surface-400 hover:text-surface-0 hover:underline"
                       >{{ s.owner }}</RouterLink
                     >

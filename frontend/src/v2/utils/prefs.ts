@@ -20,6 +20,10 @@ export const homePoolSlug = useLocalStorage<string | null>(`${KEY}.homePool`, nu
 const SETTINGS = {
   /** The leaderboard shows the changes on Sim and Win % (its +/- button). */
   showChanges: false,
+  /** The new design has told this browser, once, that it can switch back from the menu. */
+  seenDesignTip: false,
+  /** The classic season page's "Try the new design" banner was closed. */
+  hideDesignBanner: false,
 }
 type Settings = typeof SETTINGS
 export const settings = useLocalStorage<Settings>(`${KEY}.settings`, SETTINGS, {
@@ -97,4 +101,15 @@ export function switchDesign(
 ) {
   localStorage.setItem(DESIGN_KEY, design)
   window.location.assign(path)
+}
+
+/**
+ * Forget what the redesign remembers in this browser (starred and home pools, pinned and auto-pinned
+ * games, settings), then reload. The design choice is kept, so the page stays in the new design.
+ */
+export function resetSettings() {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith(`${KEY}.`)) localStorage.removeItem(key)
+  }
+  window.location.reload()
 }

@@ -322,7 +322,7 @@ const hasWinPct = computed(
             </div>
             <RouterLink
               v-else
-              :to="{ name: 'pool-participant-history', params: { slug, name: data.name } }"
+              :to="{ name: 'v2-pool-roster', params: { slug, name: data.name } }"
               class="flex w-max items-center gap-1 pl-2 text-xs text-primary hover:underline"
               :aria-label="`${data.name}'s profile`"
             >

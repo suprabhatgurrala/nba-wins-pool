@@ -3,7 +3,7 @@
  * Layout for every v2 pool page: site header, pool name and season picker, and the tab bar.
  * Loads the season once and provides it to the tab views (see usePoolContext).
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
@@ -13,12 +13,28 @@ import TopBanner from '@/components/common/TopBanner.vue'
 import { providePoolContext } from '@/v2/composables/usePoolContext'
 import PoolMenu from '@/v2/components/PoolMenu.vue'
 import PoolPicker from '@/v2/components/PoolPicker.vue'
+import { setting } from '@/v2/utils/prefs'
 
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const ctx = providePoolContext()
 const { slug, season, page, pageError, activeAuction, setQuery } = ctx
+
+// The first time this browser opens the new design, say how to get back to the classic one
+const seenDesignTip = setting('seenDesignTip')
+onMounted(() => {
+  if (seenDesignTip.value) return
+  seenDesignTip.value = true
+  toast.add({
+    group: 'design-tip',
+    severity: 'info',
+    summary: 'Welcome to the new design (beta)',
+    detail:
+      'You can switch back to the classic design anytime from the menu (☰) at the top right.',
+    life: 10000,
+  })
+})
 
 const pool = computed(() => page.value?.pool ?? null)
 const overview = computed(() => page.value?.overview ?? null)
@@ -36,6 +52,16 @@ const TABS = [
   { name: 'v2-pool-stats', label: 'Stats', icon: 'pi pi-chart-line' },
   { name: 'v2-pool-pool', label: 'Pool', icon: 'pi pi-users' },
 ] as const
+
+/** Pages under a tab (a game, a roster) keep their tab lit. */
+const SUBPAGE_TAB: Record<string, string> = {
+  'v2-pool-game': 'v2-pool-games',
+  'v2-pool-roster': 'v2-pool-pool',
+}
+const activeTab = computed(() => {
+  const name = String(route.name ?? '')
+  return SUBPAGE_TAB[name] ?? name
+})
 
 /** Tab links keep the season and range, so switching tabs stays on the same view of the pool. */
 function tabTarget(name: string) {
@@ -140,7 +166,7 @@ async function share() {
         v-model:visible="showPoolPicker"
         :current-slug="slug"
         :season="season"
-        :tab="String(route.name ?? '')"
+        :tab="activeTab"
         :range="rangeQuery"
       />
     </div>
@@ -155,7 +181,7 @@ async function share() {
         :to="tabTarget(tab.name)"
         class="flex-1 sm:flex-none px-2 sm:px-4 py-2 text-sm font-medium whitespace-nowrap border-b-2 -mb-px transition-colors text-center"
         :class="
-          route.name === tab.name
+          activeTab === tab.name
             ? 'border-primary text-primary'
             : 'border-transparent text-surface-400 hover:text-surface-0'
         "

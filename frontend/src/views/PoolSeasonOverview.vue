@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import Drawer from 'primevue/drawer'
+import { setting, switchDesign } from '@/v2/utils/prefs'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import { RouterLink } from 'vue-router'
@@ -160,6 +161,20 @@ async function sharePool() {
     toast.add({ severity: 'error', summary: 'Failed to copy link', life: 3000 })
   }
 }
+
+// The new design (beta), offered in the top banner (unless a live draft has it, or it was closed) and in the menu
+const hideDesignBanner = setting('hideDesignBanner')
+function dismissDesignBanner() {
+  hideDesignBanner.value = true
+  toast.add({
+    group: 'design-tip',
+    severity: 'info',
+    summary: 'Banner closed',
+    detail: 'You can still try the new design (beta) from the menu (☰) at the top right.',
+    life: 6000,
+  })
+}
+const tryNewDesign = () => switchDesign('new', `/pools/${route.params.slug}/season/${season.value}`)
 
 // Drawer & modals
 const showDrawer = ref(false)
@@ -377,6 +392,16 @@ watch(
   <SiteHeader>
     <template v-if="activeAuction" #top>
       <TopBanner :to="`/auctions/${activeAuction.id}`" />
+    </template>
+    <template v-else-if="!hideDesignBanner" #top>
+      <TopBanner
+        data-design-banner
+        label="Try the new design (beta)"
+        :show-dot="false"
+        dismissible
+        @click="tryNewDesign"
+        @dismiss="dismissDesignBanner"
+      />
     </template>
     <template #left>
       <Button
@@ -753,6 +778,13 @@ watch(
         </div>
       </template>
       <div class="flex flex-col gap-4">
+        <Button
+          class="w-full"
+          icon="pi pi-sparkles"
+          label="Try the new design (beta)"
+          variant="outlined"
+          @click="tryNewDesign"
+        />
         <div>
           <p class="font-extrabold text-2xl text-primary">{{ pool?.name || overview?.name }}</p>
           <p class="italic">{{ season }}</p>

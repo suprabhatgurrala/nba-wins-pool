@@ -10,6 +10,17 @@ export interface PoolHistorySeason {
   runner_up: PoolHistoryStanding | null
   auction_status: 'not_started' | 'active' | 'completed' | null
   in_progress: boolean
+  /** Every roster in the season, best rank first. */
+  standings: PoolHistorySeasonStanding[]
+}
+
+/** One roster's season in the pool history, as its participant history gives it. */
+export interface PoolHistorySeasonStanding {
+  name: string
+  wins: number
+  losses: number
+  rank: number | null
+  teams: ParticipantSeasonTeam[]
 }
 
 export interface PoolHistoryParticipant {

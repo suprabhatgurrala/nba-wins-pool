@@ -75,16 +75,12 @@ export function poolRoutes(design: Design): RouteRecordRaw[] {
         {
           path: 'pool',
           name: 'v2-pool-pool',
-          component: () => import('@/v2/views/ComingSoonView.vue'),
+          component: () => import('@/v2/views/PoolView.vue'),
         },
-        // A roster's address opens the Pool tab
         {
           path: 'participant/:name',
-          redirect: (to) => ({
-            name: 'v2-pool-pool',
-            params: { slug: to.params.slug },
-            query: to.query,
-          }),
+          name: 'v2-pool-roster',
+          component: () => import('@/v2/views/RosterView.vue'),
         },
       ],
     },

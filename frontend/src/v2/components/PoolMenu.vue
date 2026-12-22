@@ -4,7 +4,8 @@
  * (Share is in the header, seasons are in the season picker, rosters are on the leaderboard).
  * Keeps editing the pool, the rules, creating a season, the auction and managing rosters.
  */
-import { switchDesign } from '@/v2/utils/prefs'
+import { autoPinRosters, resetSettings, switchDesign } from '@/v2/utils/prefs'
+import { useConfirm } from 'primevue/useconfirm'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -12,6 +13,7 @@ import Dialog from 'primevue/dialog'
 import Drawer from 'primevue/drawer'
 import Message from 'primevue/message'
 import Panel from 'primevue/panel'
+import Select from 'primevue/select'
 import PoolForm from '@/components/pool/PoolForm.vue'
 import AuctionForm from '@/components/pool/AuctionForm.vue'
 import ManageRostersDialog from '@/components/pool/ManageRostersDialog.vue'
@@ -25,6 +27,19 @@ import { usePoolContext } from '@/v2/composables/usePoolContext'
 const visible = defineModel<boolean>('visible', { required: true })
 
 const router = useRouter()
+const confirm = useConfirm()
+
+function confirmReset() {
+  confirm.require({
+    header: 'Reset site settings',
+    message:
+      'Forget your starred pools, home pool, pinned games and display settings in this browser? Pools and their data are not affected.',
+    icon: 'pi pi-eraser',
+    rejectProps: { label: 'Cancel', severity: 'secondary', outlined: true },
+    acceptProps: { label: 'Reset' },
+    accept: resetSettings,
+  })
+}
 const { slug, season, page, pageError, pageLoading, setQuery, reload } = usePoolContext()
 const { updatePool } = usePools()
 const { updatePoolSeason, createPoolSeason } = usePoolSeasons()
@@ -36,6 +51,23 @@ const poolSeasons = computed(() => page.value?.seasons ?? [])
 const currentPoolSeason = computed(() => poolSeasons.value.find((s) => s.season === season.value))
 const auction = computed(() => page.value?.auctions.find((a) => a.season === season.value) ?? null)
 const rules = computed(() => pool.value?.rules || overview.value?.rules)
+
+/** This season's rosters, for auto-pin; a roster kept from an earlier season stays listed. */
+const rosterNames = computed(() => {
+  const names = (page.value?.rosters ?? []).map((r) => r.name)
+  const chosen = autoPinRoster.value
+  return chosen && !names.includes(chosen) ? [...names, chosen] : names
+})
+/** The roster whose games this pool pins by itself, in this browser. */
+const autoPinRoster = computed<string | null>({
+  get: () => autoPinRosters.value[slug.value] ?? null,
+  set: (name) => {
+    const next = { ...autoPinRosters.value }
+    if (name) next[slug.value] = name
+    else delete next[slug.value]
+    autoPinRosters.value = next
+  },
+})
 
 // Edit pool and season
 const showEdit = ref(false)
@@ -173,7 +205,7 @@ async function openRosters() {
         @click="showEdit = true"
       />
     </template>
-    <div class="flex flex-col gap-4">
+    <div class="flex min-h-full flex-col gap-4">
       <div>
         <p class="font-extrabold text-2xl text-primary">{{ pool?.name || overview?.name }}</p>
         <p class="italic">{{ season }}</p>
@@ -265,9 +297,37 @@ async function openRosters() {
         </div>
       </Panel>
 
+      <Panel toggleable>
+        <template #header>
+          <p class="font-semibold text-lg text-surface-400">
+            <i class="pi pi-sliders-h" /> Settings
+          </p>
+        </template>
+        <div class="flex flex-col gap-2">
+          <label for="auto-pin" class="text-sm text-surface-400">Auto-pin games for</label>
+          <Select
+            v-model="autoPinRoster"
+            input-id="auto-pin"
+            :options="rosterNames"
+            placeholder="No one"
+            show-clear
+            class="w-full !bg-transparent"
+          />
+          <Button
+            class="mt-2 w-full"
+            icon="pi pi-eraser"
+            icon-pos="right"
+            label="Reset Site Settings"
+            variant="outlined"
+            severity="contrast"
+            @click="confirmReset"
+          />
+        </div>
+      </Panel>
+
       <button
         type="button"
-        class="self-start text-sm text-surface-400 hover:text-surface-0"
+        class="mt-auto self-start pt-2 text-sm text-surface-400 hover:text-surface-0"
         @click="switchDesign('classic', `/pools/${slug}/season/${season}`)"
       >
         <i class="pi pi-replay mr-1 text-xs"></i>Switch to the classic design
