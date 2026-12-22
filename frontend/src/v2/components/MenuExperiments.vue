@@ -7,8 +7,8 @@ const open = ref(false)
 
 <script setup lang="ts">
 /**
- * The menu's "Experiments": switches for things still being tried out, by category, folded under a
- * quiet text button. To add one, add it
+ * The menu's "Experiments": switches for things still being tried out, by category, folded under
+ * its heading. To add one, add it
  * to `CATEGORIES` and to its type in prefs.ts. Rows use the icon of the card they change.
  */
 import { computed, nextTick, type WritableComputedRef } from 'vue'
@@ -68,16 +68,22 @@ async function toggle() {
 
 <template>
   <div ref="root" class="flex scroll-mb-5 flex-col gap-2">
+    <!-- Reads as the other groups' headings (MenuGroup), but folds -->
     <button
       type="button"
-      class="flex items-center gap-1.5 self-center rounded-lg px-2 py-1 text-xs text-surface-500 transition-colors hover:text-surface-0"
+      :class="[labelClass, 'flex items-center gap-1.5 px-1 text-left hover:text-surface-0']"
       :aria-expanded="open"
       @click="toggle"
     >
       <AppIcon :icon="FLASK" class="text-[13px]" />
-      Experiments
+      <span>
+        Experiments
+        <span class="font-normal normal-case tracking-normal text-surface-500"
+          >(this browser only)</span
+        >
+      </span>
       <i
-        class="pi pi-chevron-down text-[9px] transition-transform"
+        class="pi pi-chevron-down ml-auto text-xs text-surface-500 transition-transform"
         :class="{ 'rotate-180': open }"
       ></i>
     </button>
