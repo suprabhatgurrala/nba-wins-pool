@@ -38,6 +38,10 @@ export interface TeamRow {
   auction_price: number | null
   preseason_projected_wins?: number
   expected_wins?: number
+  /** expected_wins at the start of each range; missing for past seasons. */
+  expected_wins_1d_ago?: number | null
+  expected_wins_7d_ago?: number | null
+  expected_wins_30d_ago?: number | null
   eliminated?: boolean
 }
 

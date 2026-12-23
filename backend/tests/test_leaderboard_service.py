@@ -1,4 +1,5 @@
-from datetime import date
+from datetime import date, datetime
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pandas as pd
@@ -465,6 +466,78 @@ async def test_leaderboard_renders_when_no_projections_for_current_season():
     assert {row["team"] for row in result["team"]} == {"Team A", "Team B"}
     assert all("expected_wins" not in row for row in result["team"])
     assert sum(row["wins"] for row in result["roster"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_leaderboard_teams_carry_projected_wins_from_the_start_of_each_range():
+    game = {
+        "date_time": "2024-10-16T00:00:00Z",
+        "home_team": 100,
+        "home_score": 108,
+        "home_team_tricode": "TMA",
+        "away_team": 200,
+        "away_score": 101,
+        "away_team_tricode": "TMB",
+        "status_text": "Final",
+        "status": NBAGameStatus.FINAL,
+        "gameId": "1234",
+    }
+    team_a, team_b = (SimpleNamespace(id=uuid4(), abbreviation=a) for a in ("TMA", "TMB"))
+    simulated_at = datetime(2024, 10, 16, 12)
+    wins_then = {1: 49.0, 7: 47.0, 30: 45.0}
+
+    class FakePoolSeasonService:
+        async def get_team_roster_mappings(self, **_: object):
+            teams_df = pd.DataFrame(
+                {
+                    "team_external_id": [100, 200],
+                    "roster_name": ["Roster A", "Roster B"],
+                    "auction_price": [25.0, 30.0],
+                    "logo_url": ["logo-a", "logo-b"],
+                    "team_name": ["Team A", "Team B"],
+                    "abbreviation": ["TMA", "TMB"],
+                }
+            ).set_index("team_external_id")
+            return TeamRosterMappings(teams_df=teams_df, roster_names=["Roster A", "Roster B"])
+
+    class FakeAuctionValuationService:
+        async def get_expected_wins(self, season=None, as_of=None, teams=None):
+            return pd.DataFrame(), date.today(), "unknown"
+
+    class SimulatedRepository:
+        async def get_latest_roster_results(self, season, pool_id):
+            return [SimpleNamespace(roster_id=uuid4(), win_pct=0.5)], simulated_at
+
+        async def get_latest_team_results(self, season):
+            return [SimpleNamespace(team_id=t.id, projected_wins=50.0) for t in (team_a, team_b)]
+
+        async def get_team_projected_wins_at(self, season, pool_id, cutoff):
+            # Team B has no result in the older runs
+            return {team_a.id: wins_then[(simulated_at - cutoff).days]}
+
+    team_repository = CountingTeamRepository()
+    team_repository.teams = [team_a, team_b]
+    service = LeaderboardService(
+        db_session=None,
+        pool_repository=None,
+        pool_season_repository=FakePoolSeasonRepository(),
+        roster_repository=None,
+        roster_slot_repository=None,
+        team_repository=team_repository,
+        nba_data_service=FakeNbaDataService([game], [], date(2024, 10, 16)),
+        pool_season_service=FakePoolSeasonService(),
+        auction_valuation_service=FakeAuctionValuationService(),
+        simulation_results_repository=SimulatedRepository(),
+        team_season_result_repository=None,
+        pool_team_season_result_repository=None,
+        auction_repository=None,
+    )
+
+    result = await service.get_leaderboard(uuid4(), SeasonStr("2024-25"))
+
+    teams = {row["abbreviation"]: row for row in result["team"]}
+    assert [teams["TMA"][f"expected_wins_{d}d_ago"] for d in (1, 7, 30)] == [49.0, 47.0, 45.0]
+    assert [teams["TMB"][f"expected_wins_{d}d_ago"] for d in (1, 7, 30)] == [None, None, None]
 
 
 # ---------------------------------------------------------------------------

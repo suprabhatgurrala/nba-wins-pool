@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { WinProbabilityHistory } from '@/types/winProbabilityHistory'
-import { deltaClass, formatDelta, winProbabilityDeltas } from '@/v2/utils/range'
+import { deltaClass, formatDelta, teamSimDelta, winProbabilityDeltas } from '@/v2/utils/range'
 
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
@@ -16,6 +16,20 @@ const history: WinProbabilityHistory = {
   expected_wins: { a: [100, 104, 105, 106.5], b: [110, 108, 107, 106] },
   milestones: [],
 }
+
+describe('teamSimDelta', () => {
+  const team = { expected_wins: 50, expected_wins_1d_ago: 49.5, expected_wins_7d_ago: 52 }
+
+  it('compares the Sim with the start of the range', () => {
+    expect(teamSimDelta(team, '1d')).toBe(0.5)
+    expect(teamSimDelta(team, '7d')).toBe(-2)
+  })
+
+  it('is null without a Sim now or at the start', () => {
+    expect(teamSimDelta(team, '30d')).toBeNull()
+    expect(teamSimDelta({ expected_wins_1d_ago: 49.5 }, '1d')).toBeNull()
+  })
+})
 
 describe('winProbabilityDeltas', () => {
   it('diffs Win % from the last run at or before the start of the range', () => {

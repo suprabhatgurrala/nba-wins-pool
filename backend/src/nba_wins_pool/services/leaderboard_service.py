@@ -72,6 +72,9 @@ logger = logging.getLogger(__name__)
 
 UNDRAFTED_ROSTER_NAME = "Undrafted"
 
+# How far back the leaderboard's Sim changes look, in days
+SIM_CHANGE_DAYS = (1, 7, 30)
+
 
 class LeaderboardService:
     def __init__(
@@ -490,6 +493,16 @@ class LeaderboardService:
             team_breakdown_df["expected_wins"] = team_breakdown_df["abbreviation"].map(sim_by_abbrev)
             roster_proj_wins = team_breakdown_df.groupby("name")["expected_wins"].sum()
             roster_standings_df["expected_wins"] = roster_standings_df["name"].map(roster_proj_wins)
+
+            # Each team's projected wins at the start of each range, for its Sim change
+            if simulated_at:
+                for days in SIM_CHANGE_DAYS:
+                    wins_then = await self.simulation_results_repository.get_team_projected_wins_at(
+                        season, pool_id, simulated_at - timedelta(days=days)
+                    )
+                    team_breakdown_df[f"expected_wins_{days}d_ago"] = team_breakdown_df["abbreviation"].map(
+                        {team_id_to_abbrev[t]: wins for t, wins in wins_then.items() if t in team_id_to_abbrev}
+                    )
 
         if sim_roster_results:
             roster_id_to_name = mappings.roster_name_by_id
