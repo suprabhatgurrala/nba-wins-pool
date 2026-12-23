@@ -511,9 +511,9 @@ async def test_leaderboard_teams_carry_projected_wins_from_the_start_of_each_ran
         async def get_latest_team_results(self, season):
             return [SimpleNamespace(team_id=t.id, projected_wins=50.0) for t in (team_a, team_b)]
 
-        async def get_team_projected_wins_at(self, season, pool_id, cutoff):
+        async def get_team_projected_wins(self, season, pool_id, as_of):
             # Team B has no result in the older runs
-            return {team_a.id: wins_then[(simulated_at - cutoff).days]}
+            return {team_a.id: wins_then[(simulated_at - as_of).days]}
 
     team_repository = CountingTeamRepository()
     team_repository.teams = [team_a, team_b]

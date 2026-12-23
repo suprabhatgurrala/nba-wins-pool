@@ -484,25 +484,18 @@ class LeaderboardService:
 
         # Set team-level expected_wins from simulation, then derive roster expected_wins by summing
         if sim_team_results:
-            team_id_to_abbrev = {t.id: t.abbreviation for t in nba_teams}
-            sim_by_abbrev = {
-                team_id_to_abbrev[r.team_id]: r.projected_wins
-                for r in sim_team_results
-                if r.team_id in team_id_to_abbrev
-            }
-            team_breakdown_df["expected_wins"] = team_breakdown_df["abbreviation"].map(sim_by_abbrev)
+            team_ids = team_breakdown_df["abbreviation"].map({t.abbreviation: t.id for t in nba_teams})
+            team_breakdown_df["expected_wins"] = team_ids.map({r.team_id: r.projected_wins for r in sim_team_results})
             roster_proj_wins = team_breakdown_df.groupby("name")["expected_wins"].sum()
             roster_standings_df["expected_wins"] = roster_standings_df["name"].map(roster_proj_wins)
 
             # Each team's projected wins at the start of each range, for its Sim change
             if simulated_at:
                 for days in SIM_CHANGE_DAYS:
-                    wins_then = await self.simulation_results_repository.get_team_projected_wins_at(
-                        season, pool_id, simulated_at - timedelta(days=days)
+                    wins_then = await self.simulation_results_repository.get_team_projected_wins(
+                        season, pool_id, as_of=simulated_at - timedelta(days=days)
                     )
-                    team_breakdown_df[f"expected_wins_{days}d_ago"] = team_breakdown_df["abbreviation"].map(
-                        {team_id_to_abbrev[t]: wins for t, wins in wins_then.items() if t in team_id_to_abbrev}
-                    )
+                    team_breakdown_df[f"expected_wins_{days}d_ago"] = team_ids.map(wins_then)
 
         if sim_roster_results:
             roster_id_to_name = mappings.roster_name_by_id

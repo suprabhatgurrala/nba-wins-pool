@@ -50,13 +50,11 @@ class SimulationResultsRepository:
             return [], None
         return [result for result, _ in rows], rows[0][1]
 
-    async def get_team_projected_wins_at(
-        self, season: str, pool_id: uuid.UUID, cutoff: datetime
-    ) -> dict[uuid.UUID, float]:
-        """Return each team's projected wins, by team id, at the last run at or before *cutoff*.
+    async def get_team_projected_wins(self, season: str, pool_id: uuid.UUID, as_of: datetime) -> dict[uuid.UUID, float]:
+        """Return each team's projected wins, by team id, from the last run at or before *as_of*, else the first run.
 
-        Falls back to the first run when none is that old. Only runs with the pool's roster results count, so
-        the run is the one the pool's win probability history starts the same range from.
+        Only runs with the pool's roster results count, so a range starts from the same run here as in the pool's
+        win probability history.
         """
         pool_runs = (
             select(SimulationRun.id)
@@ -64,15 +62,10 @@ class SimulationResultsRepository:
             .where(SimulationRun.season == season, SimulationRosterResult.pool_id == pool_id)
             .limit(1)
         )
-        run_id = (
-            await self.session.execute(
-                pool_runs.where(SimulationRun.simulated_at <= cutoff).order_by(SimulationRun.simulated_at.desc())
-            )
-        ).scalar_one_or_none()
-        if run_id is None:
-            run_id = (await self.session.execute(pool_runs.order_by(SimulationRun.simulated_at))).scalar_one_or_none()
+        last_run = pool_runs.where(SimulationRun.simulated_at <= as_of).order_by(SimulationRun.simulated_at.desc())
+        first_run = pool_runs.order_by(SimulationRun.simulated_at)
         stmt = select(SimulationTeamResult.team_id, SimulationTeamResult.projected_wins).where(
-            SimulationTeamResult.run_id == run_id
+            SimulationTeamResult.run_id == func.coalesce(last_run.scalar_subquery(), first_run.scalar_subquery())
         )
         return {team_id: wins for team_id, wins in (await self.session.execute(stmt)).all()}
 
