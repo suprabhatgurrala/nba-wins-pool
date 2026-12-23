@@ -437,7 +437,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                   >
                     <td class="py-1.5 pl-4 whitespace-nowrap">
                       <span
-                        class="inline-block w-10"
+                        class="inline-block w-12"
                         :class="row.better === 'away' ? 'font-semibold text-green-400' : ''"
                         >{{ row.away.main }}</span
                       ><span v-if="row.away.detail" class="text-xs text-surface-400">{{
@@ -450,7 +450,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                         row.home.detail
                       }}</span
                       ><span
-                        class="inline-block w-10"
+                        class="inline-block w-12"
                         :class="row.better === 'home' ? 'font-semibold text-green-400' : ''"
                         >{{ row.home.main }}</span
                       >
