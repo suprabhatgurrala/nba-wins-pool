@@ -10,7 +10,7 @@
  */
 import { cardClass, cardPt, fillPt, labelClass } from '@/v2/utils/ui'
 import { shortReason } from '@/v2/utils/injury'
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Card from 'primevue/card'
 import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
@@ -51,10 +51,22 @@ const wantedDate = computed(() => (typeof route.query.date === 'string' ? route.
 const liveGame = computed(
   () => todayGames.games.value?.find((g) => g.game_id === gameId.value) ?? null,
 )
+/** The date the game was last in the live data, so it stays open once that moves on to the next day. */
+const lastLive = ref<{ gameId: string; date: string | null } | null>(null)
+watch(
+  liveGame,
+  (g) => {
+    if (g) lastLive.value = { gameId: g.game_id, date: todayGames.gamesDate.value }
+  },
+  { immediate: true },
+)
+const gameDate = computed(
+  () => wantedDate.value ?? (lastLive.value?.gameId === gameId.value ? lastLive.value.date : null),
+)
 /** Another date's games, when the game isn't in today's live data. */
 const other = useTodayGames()
 watch(
-  [liveLoaded, liveGame, wantedDate],
+  [liveLoaded, liveGame, gameDate],
   ([loaded, live, d]) => {
     if (loaded && !live && d && other.gamesDate.value !== d) {
       other.fetchGamesForDate(slug.value, season.value, d)
@@ -71,7 +83,7 @@ const dayGames = computed(() =>
 )
 const gameLink = (g: TodayGame) => links.game(g.game_id, route.query)
 const dayLabel = computed(() => {
-  const d = liveGame.value ? todayGames.gamesDate.value : wantedDate.value
+  const d = liveGame.value ? todayGames.gamesDate.value : gameDate.value
   return d
     ? new Date(`${d}T12:00:00`).toLocaleDateString('en-US', {
         weekday: 'short',

@@ -26,25 +26,42 @@ export function useSeasonPage() {
   return { page, error, loading, fetchSeasonPage }
 }
 
+/** Give up on a hung background refresh, e.g. one cut off when a phone went to sleep, so the next can run. */
+const BACKGROUND_TIMEOUT_MS = 20_000
+
 export function useSeasonLive() {
   const error = ref<string | null>(null)
   const loading = ref(false)
 
-  /** Standings, wins race and the day's games; resolves to null when the request fails. */
-  async function fetchSeasonLive(slug: string, season: string): Promise<SeasonLive | null> {
-    loading.value = true
-    error.value = null
+  /**
+   * Standings, wins race and the day's games; resolves to null when the request fails.
+   * A `background` refresh leaves `loading` alone and doesn't report failures, so what's on screen stays.
+   */
+  async function fetchSeasonLive(
+    slug: string,
+    season: string,
+    { background = false } = {},
+  ): Promise<SeasonLive | null> {
+    if (!background) {
+      loading.value = true
+      error.value = null
+    }
     try {
       const url = `/api/pools/slug/${encodeURIComponent(slug)}/seasons/${encodeURIComponent(season)}/live`
-      const res = await fetch(url)
+      const res = await fetch(
+        url,
+        background ? { signal: AbortSignal.timeout(BACKGROUND_TIMEOUT_MS) } : undefined,
+      )
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      return await res.json()
+      const data: SeasonLive = await res.json()
+      error.value = null
+      return data
     } catch (e: any) {
       console.error('Error fetching live season data:', e)
-      error.value = e?.message || 'Failed to fetch standings'
+      if (!background) error.value = e?.message || 'Failed to fetch standings'
       return null
     } finally {
-      loading.value = false
+      if (!background) loading.value = false
     }
   }
 

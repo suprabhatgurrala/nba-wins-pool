@@ -5,6 +5,7 @@
 import { computed, inject, onUnmounted, provide, ref, watch, type InjectionKey } from 'vue'
 import { useDocumentVisibility } from '@vueuse/core'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
+import { useLiveRefresh } from '@/composables/useLiveRefresh'
 import { useSeasonLive, useSeasonPage } from '@/composables/useSeasonPage'
 import { useLeaderboard } from '@/composables/useLeaderboard'
 import { useWinsRaceData } from '@/composables/useWinsRaceData'
@@ -15,8 +16,6 @@ import { DEFAULT_CHART_RANGE, DEFAULT_RANGE, parseRange, type Range } from '@/v2
 import { rankedRosters, rosterColors } from '@/v2/utils/insights'
 import { NEUTRAL_COLOR } from '@/v2/utils/ui'
 
-/** How often to refresh standings and scores while a game is live and the tab is visible. */
-const LIVE_REFRESH_MS = 60_000
 /** The simulation runs hourly, so Win % history older than this is refetched when the tab is shown again. */
 const WIN_PROBABILITY_MAX_AGE_MS = 60 * 60 * 1000
 
@@ -54,14 +53,24 @@ function createPoolContext() {
   const winProbability = useWinProbabilityHistory()
 
   const liveLoaded = ref(false)
-  async function loadLive(sl: string, s: string) {
-    const data = await fetchSeasonLive(sl, s)
-    if (!data || slug.value !== sl || season.value !== s) return
+  async function loadLive(sl: string, s: string, { background = false } = {}) {
+    const data = await fetchSeasonLive(sl, s, { background })
+    if (!data || slug.value !== sl || season.value !== s) return false
     leaderboard.setLeaderboard(data.leaderboard)
     setWinsRaceData(data.wins_race)
     todayGames.setTodayGames(data.today_games)
     liveLoaded.value = true
+    markLoaded()
+    return true
   }
+  const { markLoaded } = useLiveRefresh({
+    games: todayGames.games,
+    enabled: computed(() => !!slug.value && isCurrentSeason.value),
+    refresh: async () => {
+      loadWinProbability()
+      return loadLive(slug.value, season.value, { background: true })
+    },
+  })
 
   watch(
     [slug, season],
@@ -77,7 +86,7 @@ function createPoolContext() {
   /**
    * Win % history is the largest response and only some tabs chart it, so it loads while one of them
    * is open (see useWinProbability). A new simulation runs hourly, so history over an hour old is
-   * refetched when such a tab opens or the browser tab is shown again; nothing polls in the background.
+   * refetched when such a tab opens, the browser tab is shown again, or the live data refreshes.
    */
   const winProbabilityUsers = ref(0)
   let winProbabilityFor = ''
@@ -104,14 +113,6 @@ function createPoolContext() {
       loadLive(slug.value, season.value),
     ])
   }
-
-  const hasLiveGame = computed(() => !!todayGames.games.value?.some((g) => g.status === 2))
-  const timer = setInterval(() => {
-    if (document.visibilityState === 'visible' && hasLiveGame.value && slug.value) {
-      loadLive(slug.value, season.value)
-    }
-  }, LIVE_REFRESH_MS)
-  onUnmounted(() => clearInterval(timer))
 
   /**
    * Links within the pool, for this season unless another is given. The current season keeps a bare
