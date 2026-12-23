@@ -16,7 +16,7 @@ test.describe('auction draft page', () => {
     const slug = `auction-${Math.random().toString(36).slice(2, 10)}`;
     poolId = (await api(request, 'post', '/pools', { slug, name: 'Auction Test' })).id;
     await api(request, 'post', `/pools/${poolId}/seasons`, { pool_id: poolId, season: SEASON });
-    for (const name of ['Alice', 'Ben']) {
+    for (const name of ['Alice', 'Ben', 'Cam']) {
       await api(request, 'post', '/rosters', { name, pool_id: poolId, season: SEASON });
     }
     auctionId = (
@@ -77,11 +77,7 @@ test.describe('auction draft page', () => {
 
   test('clears the entered bid when the next team is nominated', async ({ page, request }) => {
     await bid(request, lots[0], who.Ben, 10);
-    await page.goto(`/auctions/${auctionId}`);
-    await page.getByRole('button', { name: 'Menu' }).click();
-    await page.getByRole('button', { name: 'Participate' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: /Alice/ }).click();
-    await page.keyboard.press('Escape');
+    await participateAs(page, auctionId, 'Alice');
 
     const input = page.getByPlaceholder('Enter bid amount');
     await input.fill('50');
@@ -95,11 +91,42 @@ test.describe('auction draft page', () => {
     await expect(input).toHaveValue('');
   });
 
+  test('keeps the entered bid but blocks it once someone else bids higher', async ({ page, request }) => {
+    await bid(request, lots[0], who.Ben, 10);
+    await participateAs(page, auctionId, 'Alice');
+
+    const input = page.getByPlaceholder('Enter bid amount');
+    const submit = page.getByRole('button', { name: 'Submit Bid' });
+    const tooLow = page.getByRole('button', { name: 'Minimum bid is $25' });
+    await input.pressSequentially('20');
+    await expect(submit).toBeEnabled();
+
+    await bid(request, lots[0], who.Cam, 24);
+    await expect(tooLow).toBeDisabled();
+    await expect(input).toHaveValue('20');
+    await input.blur();
+    await expect(input).toHaveValue('20');
+    await expect(tooLow).toBeDisabled();
+
+    await input.press('ControlOrMeta+a');
+    await input.pressSequentially('30');
+    await submit.click();
+    await expect(page.getByText('You are the current high bidder')).toBeVisible();
+  });
+
   test('shows how old the valuations are during the draft', async ({ page }) => {
     await page.goto(`/auctions/${auctionId}`);
     await expect(page.getByText(/1 hour ago|1h ago/).first()).toBeVisible();
   });
 });
+
+async function participateAs(page: Page, auctionId: string, name: string) {
+  await page.goto(`/auctions/${auctionId}`);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Participate' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: new RegExp(name) }).click();
+  await page.keyboard.press('Escape');
+}
 
 async function secondsSinceLastBid(page: Page): Promise<number> {
   const text = await page.getByText(/Time since last bid/).innerText();
