@@ -301,7 +301,12 @@ const hasWinPct = computed(
                 >{{ data.row.name }}</span
               >
             </div>
-            <div v-else-if="data.kind === 'team'" class="flex min-w-0 items-center gap-1 pl-5">
+            <!-- Narrow, a slimmer indent leaves room for the draft price -->
+            <div
+              v-else-if="data.kind === 'team'"
+              class="flex min-w-0 items-center gap-1"
+              :class="wide ? 'pl-5' : 'pl-3'"
+            >
               <img
                 :src="teamLogo(data.row.logo_url)"
                 :alt="data.row.team"
@@ -310,9 +315,10 @@ const hasWinPct = computed(
               <span :class="{ 'text-green-400': data.live }" :title="data.row.team">{{
                 data.row.abbreviation
               }}</span>
-              <!-- Right after the tricode -->
+              <!-- Right after the tricode. Narrow, the green tricode says it alone: the dot would push
+                   the price out of the fixed-width column -->
               <LiveDot
-                v-if="data.live"
+                v-if="data.live && wide"
                 class="ml-0.5"
                 :size="6"
                 color="var(--p-green-400)"
