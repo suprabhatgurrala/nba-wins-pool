@@ -22,7 +22,7 @@ const roster = [
 const tor = game('tor', ['TOR', 'Josiah'], ['WAS', 'Sharan'])
 const bos = game('bos', ['BOS', 'Josiah'], ['MIA', 'Sharan'])
 const facts = (games: TodayGame[], skip?: (g: TodayGame) => boolean) =>
-  Object.fromEntries(gameFacts(games, roster, [], { fallbacks: false, skip }))
+  Object.fromEntries(gameFacts(games, roster, [], { skip }))
 
 describe('gameFacts', () => {
   it('tells a position change on the first game only', () => {

@@ -103,14 +103,13 @@ const shown = computed(() =>
 
 /**
  * Pool context per game, on the live date only: the facts compare against today's standings, so they
- * don't hold for other days. The arena fallback is left out (the card already shows the arena).
+ * don't hold for other days.
  */
 const facts = computed(() =>
   onLiveDate.value
     ? gameFacts(sorted.value, roster.value ?? [], team.value ?? [], {
         // Games the roster filter hides don't use up a line
         skip: (g) => !shown.value.includes(g),
-        fallbacks: false,
       })
     : new Map<string, string>(),
 )

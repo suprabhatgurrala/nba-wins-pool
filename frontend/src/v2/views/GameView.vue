@@ -21,6 +21,7 @@ import { useTodayGames } from '@/composables/useTodayGames'
 import BoxScoreTable from '@/v2/components/BoxScoreTable.vue'
 import CardHeader from '@/v2/components/CardHeader.vue'
 import DayGamesList from '@/v2/components/DayGamesList.vue'
+import VenueLine from '@/v2/components/VenueLine.vue'
 import { useBoxScore } from '@/v2/composables/useBoxScore'
 import type { BoxScoreTeamStats } from '@/types/boxScore'
 import { gameFacts } from '@/v2/utils/gameFacts'
@@ -144,10 +145,7 @@ const fact = computed(() => {
   // A list tells each story on one card only, the first it applies to. This page shows a single game,
   // so it goes first and never loses its line to another game (a pinned one, say).
   const all = [g, ...(todayGames.games.value ?? []).filter((x) => x.game_id !== g.game_id)]
-  return (
-    gameFacts(all, roster.value ?? [], team.value ?? [], { fallbacks: false }).get(g.game_id) ??
-    null
-  )
+  return gameFacts(all, roster.value ?? [], team.value ?? []).get(g.game_id) ?? null
 })
 
 /** The winner's colour, for the full bar at a final. */
@@ -206,13 +204,6 @@ const teamStats = computed<StatRow[]>(() => {
   ]
 })
 
-/** "Spectrum Center · Charlotte, NC", as the game cards spell it. */
-const venue = computed(() => {
-  const g = game.value
-  if (!g) return ''
-  const place = [g.arena_city, g.arena_state].filter(Boolean).join(', ')
-  return [g.arena_name, place].filter(Boolean).join(' · ')
-})
 const network = computed(() => game.value?.national_broadcaster_logos?.[0] ?? null)
 const round = computed(() => (game.value ? roundLabel(game.value) : ''))
 const series = computed(() => (game.value ? seriesLine(game.value) : ''))
@@ -406,8 +397,8 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                   <p v-if="box?.officials.length" class="hidden lg:block">
                     Officials: {{ box.officials.join(', ') }}
                   </p>
-                  <div v-if="venue || network" class="flex items-center gap-3">
-                    <span class="min-w-0 flex-1 truncate">{{ venue }}</span>
+                  <div class="flex items-center gap-3">
+                    <VenueLine :game="game" class="flex-1" />
                     <img v-if="network" :src="network" alt="" class="h-3.5 w-auto shrink-0" />
                   </div>
                 </div>
