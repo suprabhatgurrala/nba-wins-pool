@@ -1,8 +1,7 @@
 /**
- * One line of pool context per game card, for cards that aren't showing odds. Each card takes the
- * first fact that applies, in this order:
+ * One line of pool context per game card. Each card takes the first fact that applies, in this order:
  *
- * Upcoming or live (no odds)          Final
+ * Upcoming or live                    Final
  * 1. "CHA win: Zahra passes Josiah"   1. "Zahra passed Josiah"
  * 2. "Rishi wins either way"           2. "Rishi won either way"
  * 3. "Ejnar going for 3–0"             3. "Ejnar 3–0 today"
@@ -12,7 +11,7 @@
  *                                     7. the arena
  *
  * A position change between two owners, or an owner's run of wins today, is told on one card only:
- * the first in the strip.
+ * the first in the order given. Games that won't show a fact must be skipped, so they don't use one up.
  */
 import type { RosterRow, TeamRow, TodayGame } from '@/types/leaderboard'
 
@@ -40,9 +39,15 @@ export function gameFacts(
   games: TodayGame[],
   roster: RosterRow[],
   teams: TeamRow[],
-  showsOdds: (game: TodayGame) => boolean,
   /** Fall back to the arena when no fact applies: always, never, or for the games it says. */
-  { fallbacks = true }: { fallbacks?: boolean | ((game: TodayGame) => boolean) } = {},
+  {
+    fallbacks = true,
+    skip,
+  }: {
+    fallbacks?: boolean | ((game: TodayGame) => boolean)
+    /** Games whose card won't show a fact; they still count towards what can happen today. */
+    skip?: (game: TodayGame) => boolean
+  } = {},
 ): Map<string, string> {
   // Ranked rosters only: the Undrafted pseudo-roster is no one's
   const wins = new Map(roster.filter((r) => r.rank != null).map((r) => [r.name, r.wins]))
@@ -107,7 +112,7 @@ export function gameFacts(
 
   const facts = new Map<string, string>()
   for (const game of games) {
-    if (showsOdds(game)) continue
+    if (skip?.(game)) continue
     const fact = game.status === 3 ? finalFact(game) : pendingFact(game)
     if (fact) facts.set(game.game_id, fact)
   }

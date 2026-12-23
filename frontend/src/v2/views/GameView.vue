@@ -137,15 +137,16 @@ const sides = computed(() => {
 const live = computed(() => game.value?.status === 2)
 const odds = computed(() => !!game.value && hasOdds(game.value))
 
-/** The same pool line the cards show; only on today's date, where it holds. */
+/** This game's pool line; only on today's date, where it holds. */
 const fact = computed(() => {
-  if (!liveGame.value) return null
-  // In the strip's order, pins included, so the line matches the strip's card
-  const all = sortGames(todayGames.games.value ?? [], { pinsOf: slug.value })
+  const g = liveGame.value
+  if (!g) return null
+  // A list tells each story on one card only, the first it applies to. This page shows a single game,
+  // so it goes first and never loses its line to another game (a pinned one, say).
+  const all = [g, ...(todayGames.games.value ?? []).filter((x) => x.game_id !== g.game_id)]
   return (
-    gameFacts(all, roster.value ?? [], team.value ?? [], () => false, { fallbacks: false }).get(
-      gameId.value,
-    ) ?? null
+    gameFacts(all, roster.value ?? [], team.value ?? [], { fallbacks: false }).get(g.game_id) ??
+    null
   )
 })
 
@@ -361,7 +362,6 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                       pct(game.home_win_pct)
                     }}</span>
                   </div>
-                  <!-- The same pool line the game cards show -->
                   <!-- The series score leads; the pool fact under it -->
                   <p v-if="series" class="mt-1 text-center text-xs font-semibold text-surface-0">
                     {{ series }}

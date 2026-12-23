@@ -46,7 +46,9 @@ const { getColors } = useTeamColors()
  */
 const facts = computed(() =>
   // Odds cards take a fact too, between their percentages, but never the arena
-  gameFacts(sorted.value, props.roster ?? [], props.teams ?? [], () => false, {
+  gameFacts(sorted.value, props.roster ?? [], props.teams ?? [], {
+    // NBA's label takes the line on these cards
+    skip: (g) => !!shortLabel(g),
     fallbacks: (g) => !hasOdds(g),
   }),
 )
