@@ -50,6 +50,25 @@ class SimulationResultsRepository:
             return [], None
         return [result for result, _ in rows], rows[0][1]
 
+    async def get_team_projected_wins(self, season: str, pool_id: uuid.UUID, as_of: datetime) -> dict[uuid.UUID, float]:
+        """Return each team's projected wins, by team id, from the last run at or before *as_of*, else the first run.
+
+        Only runs with the pool's roster results count, so a range starts from the same run here as in the pool's
+        win probability history.
+        """
+        pool_runs = (
+            select(SimulationRun.id)
+            .join(SimulationRosterResult, SimulationRosterResult.run_id == SimulationRun.id)
+            .where(SimulationRun.season == season, SimulationRosterResult.pool_id == pool_id)
+            .limit(1)
+        )
+        last_run = pool_runs.where(SimulationRun.simulated_at <= as_of).order_by(SimulationRun.simulated_at.desc())
+        first_run = pool_runs.order_by(SimulationRun.simulated_at)
+        stmt = select(SimulationTeamResult.team_id, SimulationTeamResult.projected_wins).where(
+            SimulationTeamResult.run_id == func.coalesce(last_run.scalar_subquery(), first_run.scalar_subquery())
+        )
+        return {team_id: wins for team_id, wins in (await self.session.execute(stmt)).all()}
+
     async def get_roster_history(self, season: str, pool_id: uuid.UUID) -> List[tuple[datetime, uuid.UUID, float]]:
         """Return (simulated_at, roster_id, win_pct) for every stored run of the pool's season, oldest first."""
         stmt = (

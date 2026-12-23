@@ -19,7 +19,14 @@ import SortHeader from './SortHeader.vue'
 import { useSort } from '@/v2/composables/useSort'
 import { usePoolContext } from '@/v2/composables/usePoolContext'
 import type { RosterRow, TeamRow } from '@/types/leaderboard'
-import { deltaClass, formatDelta, formatWinPct, winPctOf, type Range } from '@/v2/utils/range'
+import {
+  deltaClass,
+  formatDelta,
+  formatWinPct,
+  teamSimDelta,
+  winPctOf,
+  type Range,
+} from '@/v2/utils/range'
 import { teamLogo } from '@/v2/utils/teamLogo'
 
 const props = defineProps<{
@@ -120,19 +127,17 @@ interface Form {
   losses_last30: number
 }
 /**
- * Sim change over the range. On All it's the change since the draft, for rosters and teams alike;
- * shorter ranges come from the Sim history, which covers rosters only.
+ * Sim change over the range. On All it's the change since the draft, for rosters and teams alike.
+ * On shorter ranges a roster's comes from the Sim history and a team's from its own row.
  */
-function simDelta(item: {
-  kind: string
-  row: { name?: string; expected_wins?: number; preseason_projected_wins?: number }
-}): number | null {
+function simDelta(item: Item): number | null {
+  if (item.kind === 'link') return null
   const { row } = item
   if (props.range === 'all') {
     if (row.expected_wins == null || row.preseason_projected_wins == null) return null
     return row.expected_wins - row.preseason_projected_wins
   }
-  if (item.kind !== 'roster' || !row.name) return null
+  if (item.kind === 'team') return teamSimDelta(item.row, props.range)
   return props.simDeltas.get(row.name) ?? null
 }
 

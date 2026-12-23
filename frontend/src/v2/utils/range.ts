@@ -1,3 +1,4 @@
+import type { TeamRow } from '@/types/leaderboard'
 import type { WinProbabilityHistory } from '@/types/winProbabilityHistory'
 
 /** The window the leaderboard's diffs and the charts look back over. */
@@ -57,6 +58,19 @@ export function winProbabilityDeltas(
     if (now != null && then != null) deltas.set(roster.name, now - then)
   }
   return deltas
+}
+
+/** A team's change in expected wins (Sim) over a range shorter than the season; null when unknown. */
+export function teamSimDelta(
+  team: Pick<
+    TeamRow,
+    'expected_wins' | 'expected_wins_1d_ago' | 'expected_wins_7d_ago' | 'expected_wins_30d_ago'
+  >,
+  range: Exclude<Range, 'all'>,
+): number | null {
+  const then = team[`expected_wins_${range}_ago`]
+  if (team.expected_wins == null || then == null) return null
+  return team.expected_wins - then
 }
 
 type WinPctRow = {
