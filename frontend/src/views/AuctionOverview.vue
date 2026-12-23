@@ -574,23 +574,6 @@ const smartMaxBid = computed(() => {
   const cap = Math.max(0, budget - reserve)
   return Math.floor(cap)
 })
-watch(
-  currentLot,
-  () => {
-    if (currentLot.value) {
-      const min = nextMinBid.value
-      const max = smartMaxBid.value
-      if (min > max) {
-        bidAmount.value = null
-      } else if (bidAmount.value != null) {
-        bidAmount.value = bidAmount.value < min || bidAmount.value > max ? min : bidAmount.value
-      }
-    } else {
-      bidAmount.value = null
-    }
-  },
-  { immediate: true },
-)
 // An amount entered for one team must not carry over to the next
 watch(
   () => currentLot.value?.id,
@@ -598,15 +581,12 @@ watch(
     bidAmount.value = null
   },
 )
-// Re-clamp when participant or budgets change
+// Clear an amount the participant can't afford. When they're outbid, leave the amount alone: raising it to the
+// new minimum could submit a bid they never chose.
 watch([selectedParticipant, smartMaxBid, nextMinBid], () => {
-  if (!currentLot.value) return
-  const min = nextMinBid.value
   const max = smartMaxBid.value
-  if (min > max) {
+  if (bidAmount.value != null && (nextMinBid.value > max || bidAmount.value > max)) {
     bidAmount.value = null
-  } else if (bidAmount.value != null && (bidAmount.value < min || bidAmount.value > max)) {
-    bidAmount.value = min
   }
 })
 const nominationMaxBid = computed(() => {
@@ -670,6 +650,12 @@ const bidIsValid = computed(() => {
   if (!canBid.value || bidAmount.value == null) return false
   const amt = Number(bidAmount.value)
   return Number.isInteger(amt) && amt >= nextMinBid.value && amt <= smartMaxBid.value
+})
+const submitBidLabel = computed(() => {
+  if (bidAmount.value != null && bidAmount.value < nextMinBid.value) {
+    return `Minimum bid is ${formatCurrency(nextMinBid.value)}`
+  }
+  return 'Submit Bid'
 })
 
 // Format event for display
@@ -1164,10 +1150,11 @@ const onSubmitBid = async () => {
                           "
                         />
                       </InputGroupAddon>
+                      <!-- No minimum bid here: the input would raise a lower amount to it on blur -->
                       <InputNumber
                         input-class="text-center"
                         v-model="bidAmount"
-                        :min="nextMinBid"
+                        :min="0"
                         :max="smartMaxBid"
                         :step="minIncrement"
                         mode="decimal"
@@ -1185,7 +1172,10 @@ const onSubmitBid = async () => {
                             bidAmount =
                               bidAmount == null
                                 ? nextMinBid
-                                : Math.min(smartMaxBid, bidAmount + minIncrement)
+                                : Math.min(
+                                    smartMaxBid,
+                                    Math.max(nextMinBid, bidAmount + minIncrement),
+                                  )
                           "
                         />
                       </InputGroupAddon>
@@ -1213,9 +1203,9 @@ const onSubmitBid = async () => {
 
                     <!-- Submit Button -->
                     <Button
-                      v-if="bidAmount && bidIsValid"
-                      label="Submit Bid"
-                      icon="pi pi-check"
+                      v-if="bidAmount"
+                      :label="submitBidLabel"
+                      :icon="bidIsValid ? 'pi pi-check' : undefined"
                       :loading="biddingLoading"
                       :disabled="!bidIsValid"
                       @click="onSubmitBid"
