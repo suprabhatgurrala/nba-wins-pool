@@ -21,6 +21,7 @@ import { useTodayGames } from '@/composables/useTodayGames'
 import BoxScoreTable from '@/v2/components/BoxScoreTable.vue'
 import CardHeader from '@/v2/components/CardHeader.vue'
 import DayGamesList from '@/v2/components/DayGamesList.vue'
+import VenueLine from '@/v2/components/VenueLine.vue'
 import { useBoxScore } from '@/v2/composables/useBoxScore'
 import type { BoxScoreTeamStats } from '@/types/boxScore'
 import { gameFacts } from '@/v2/utils/gameFacts'
@@ -137,16 +138,14 @@ const sides = computed(() => {
 const live = computed(() => game.value?.status === 2)
 const odds = computed(() => !!game.value && hasOdds(game.value))
 
-/** The same pool line the cards show; only on today's date, where it holds. */
+/** This game's pool line; only on today's date, where it holds. */
 const fact = computed(() => {
-  if (!liveGame.value) return null
-  // In the strip's order, pins included, so the line matches the strip's card
-  const all = sortGames(todayGames.games.value ?? [], { pinsOf: slug.value })
-  return (
-    gameFacts(all, roster.value ?? [], team.value ?? [], () => false, { fallbacks: false }).get(
-      gameId.value,
-    ) ?? null
-  )
+  const g = liveGame.value
+  if (!g) return null
+  // A list tells each story on one card only, the first it applies to. This page shows a single game,
+  // so it goes first and never loses its line to another game (a pinned one, say).
+  const all = [g, ...(todayGames.games.value ?? []).filter((x) => x.game_id !== g.game_id)]
+  return gameFacts(all, roster.value ?? [], team.value ?? []).get(g.game_id) ?? null
 })
 
 /** The winner's colour, for the full bar at a final. */
@@ -205,13 +204,6 @@ const teamStats = computed<StatRow[]>(() => {
   ]
 })
 
-/** "Spectrum Center · Charlotte, NC", as the game cards spell it. */
-const venue = computed(() => {
-  const g = game.value
-  if (!g) return ''
-  const place = [g.arena_city, g.arena_state].filter(Boolean).join(', ')
-  return [g.arena_name, place].filter(Boolean).join(' · ')
-})
 const network = computed(() => game.value?.national_broadcaster_logos?.[0] ?? null)
 const round = computed(() => (game.value ? roundLabel(game.value) : ''))
 const series = computed(() => (game.value ? seriesLine(game.value) : ''))
@@ -361,7 +353,6 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                       pct(game.home_win_pct)
                     }}</span>
                   </div>
-                  <!-- The same pool line the game cards show -->
                   <!-- The series score leads; the pool fact under it -->
                   <p v-if="series" class="mt-1 text-center text-xs font-semibold text-surface-0">
                     {{ series }}
@@ -406,8 +397,8 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                   <p v-if="box?.officials.length" class="hidden lg:block">
                     Officials: {{ box.officials.join(', ') }}
                   </p>
-                  <div v-if="venue || network" class="flex items-center gap-3">
-                    <span class="min-w-0 flex-1 truncate">{{ venue }}</span>
+                  <div class="flex items-center gap-3">
+                    <VenueLine :game="game" class="flex-1" />
                     <img v-if="network" :src="network" alt="" class="h-3.5 w-auto shrink-0" />
                   </div>
                 </div>

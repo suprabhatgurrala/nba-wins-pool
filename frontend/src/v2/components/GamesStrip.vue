@@ -10,6 +10,7 @@ import type { RosterRow, TeamRow, TodayGame } from '@/types/leaderboard'
 import { gameFacts } from '@/v2/utils/gameFacts'
 import AppIcon from './AppIcon.vue'
 import ShowIfFits from './ShowIfFits.vue'
+import VenueLine from './VenueLine.vue'
 import {
   hasOdds,
   isPinned,
@@ -40,14 +41,13 @@ const props = defineProps<{
 const { getColors } = useTeamColors()
 
 /**
- * The bottom line when there are no odds: a line of pool context (see gameFacts), falling back to the
- * arena. Facts are chosen in strip order, so a position change
- * shows on the first card it applies to only.
+ * A line of pool context per card (see gameFacts). Facts are chosen in strip order, so a position
+ * change shows on the first card it applies to only.
  */
 const facts = computed(() =>
-  // Odds cards take a fact too, between their percentages, but never the arena
-  gameFacts(sorted.value, props.roster ?? [], props.teams ?? [], () => false, {
-    fallbacks: (g) => !hasOdds(g),
+  gameFacts(sorted.value, props.roster ?? [], props.teams ?? [], {
+    // NBA's label takes the line on these cards
+    skip: (g) => !!shortLabel(g),
   }),
 )
 /** NBA's label (a playoff series, the Cup) comes first; the pool fact fills in otherwise. */
@@ -275,9 +275,14 @@ function sides(game: TodayGame) {
             }}</ShowIfFits>
             <span>{{ pct(game.home_win_pct) }}</span>
           </div>
-          <p v-else class="truncate text-[10px] text-surface-400" :title="contextLine(game)">
-            {{ contextLine(game) || '\u00a0' }}
+          <p
+            v-else-if="contextLine(game)"
+            class="truncate text-[10px] text-surface-400"
+            :title="contextLine(game)"
+          >
+            {{ contextLine(game) }}
           </p>
+          <VenueLine v-else :game="game" city-only class="text-[10px] text-surface-400" />
         </div>
       </div>
     </div>

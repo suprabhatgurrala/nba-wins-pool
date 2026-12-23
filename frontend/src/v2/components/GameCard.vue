@@ -8,6 +8,7 @@ import { tileArrow, tileLinkHover } from '@/v2/utils/ui'
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import LiveDot from '@/components/common/LiveDot.vue'
+import VenueLine from '@/v2/components/VenueLine.vue'
 import { useTeamColors } from '@/composables/useTeamColors'
 import type { TodayGame } from '@/types/leaderboard'
 import {
@@ -67,11 +68,6 @@ const sides = computed(() => {
 
 const round = computed(() => roundLabel(props.game))
 const series = computed(() => seriesLine(props.game))
-const venue = computed(() => {
-  const g = props.game
-  const place = [g.arena_city, g.arena_state].filter(Boolean).join(', ')
-  return [g.arena_name, place].filter(Boolean).join(' · ')
-})
 const network = computed(() => props.game.national_broadcaster_logos?.[0] ?? null)
 </script>
 
@@ -174,7 +170,7 @@ const network = computed(() => props.game.national_broadcaster_logos?.[0] ?? nul
         <p v-if="series" class="shrink-0">{{ series }}</p>
       </div>
       <div class="flex items-center gap-2 text-surface-400">
-        <p class="min-w-0 flex-1 truncate">{{ venue || ' ' }}</p>
+        <VenueLine :game="game" class="flex-1" />
         <img v-if="network" :src="network" alt="" class="h-3 w-auto shrink-0" />
       </div>
     </footer>

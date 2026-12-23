@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * v2 Games tab: one day's games as cards (pinned, then live, upcoming, final), a date control that
+ * v2 Games tab: one day's games as cards (live, upcoming, final), a date control that
  * steps between game days, and a roster filter. The date and filter live in the URL (`?date=`,
  * `?members=`). Today's date uses the shell's live data, so it updates during games; other dates are
  * fetched on their own.
@@ -103,12 +103,13 @@ const shown = computed(() =>
 
 /**
  * Pool context per game, on the live date only: the facts compare against today's standings, so they
- * don't hold for other days. The arena fallback is left out (the card already shows the arena).
+ * don't hold for other days.
  */
 const facts = computed(() =>
   onLiveDate.value
-    ? gameFacts(sorted.value, roster.value ?? [], team.value ?? [], () => false, {
-        fallbacks: false,
+    ? gameFacts(sorted.value, roster.value ?? [], team.value ?? [], {
+        // Games the roster filter hides don't use up a line
+        skip: (g) => !shown.value.includes(g),
       })
     : new Map<string, string>(),
 )
