@@ -26,6 +26,7 @@ import TopBanner from '@/components/common/TopBanner.vue'
 import SiteHeader from '@/components/common/SiteHeader.vue'
 import { useWinsRaceData } from '@/composables/useWinsRaceData'
 import { useAuctions } from '@/composables/useAuctions'
+import { useLiveRefresh } from '@/composables/useLiveRefresh'
 import { useSeasonLive, useSeasonPage } from '@/composables/useSeasonPage'
 import { usePools } from '@/composables/usePools'
 import { usePool } from '@/composables/usePool'
@@ -36,6 +37,7 @@ import SeasonSetupChecklist from '@/components/pool/setup/SeasonSetupChecklist.v
 import AuctionForm from '@/components/pool/AuctionForm.vue'
 import SeasonForm, { type SeasonFormData } from '@/components/pool/SeasonForm.vue'
 import { getCurrentSeason } from '@/utils/season'
+import type { TodayGame } from '@/types/leaderboard'
 import type { AuctionCreate, AuctionUpdate, PoolUpdate } from '@/types/pool'
 import { isUuid } from '@/utils/ids'
 import Message from 'primevue/message'
@@ -109,14 +111,30 @@ async function loadSeason(sl: string, s: string) {
   ])
 }
 const liveHadNoStandings = ref(false)
-async function loadLive(sl: string, s: string) {
-  const data = await fetchSeasonLive(sl, s)
-  if (!data || slug.value !== sl || season.value !== s) return
+/** The live day's games, kept apart from `todayGames`, which may show another date. */
+const liveGames = ref<TodayGame[] | null>(null)
+let liveDate: string | null = null
+async function loadLive(sl: string, s: string, { background = false } = {}) {
+  const data = await fetchSeasonLive(sl, s, { background })
+  if (!data || slug.value !== sl || season.value !== s) return false
   liveHadNoStandings.value = data.leaderboard === null
   setLeaderboard(data.leaderboard)
   setWinsRaceData(data.wins_race)
-  setTodayGames(data.today_games)
+  // A background refresh leaves the Games tab on the date being viewed
+  if (!background || todayGamesDate.value === liveDate) setTodayGames(data.today_games)
+  else todayScoreboardDate.value = data.today_games.scoreboard_date
+  liveGames.value = data.today_games.games
+  liveDate = data.today_games.date
+  markLoaded()
+  return true
 }
+const { markLoaded } = useLiveRefresh({
+  games: liveGames,
+  enabled: computed(
+    () => !!slug.value && !isUuid(slug.value) && season.value === getCurrentSeason(),
+  ),
+  refresh: () => loadLive(slug.value, season.value, { background: true }),
+})
 const hasDraftedTeams = computed(() => !!overview.value?.rosters.some((r) => r.slots.length > 0))
 const isSettingUp = computed(() => setupDataLoaded.value && !!pool.value && !hasDraftedTeams.value)
 
@@ -200,10 +218,19 @@ const {
   loading: winProbLoading,
   fetchHistory: fetchWinProbHistory,
 } = useWinProbabilityHistory()
+// Loaded when the Projections tab opens, and again when a refresh brings in a newer simulation
+let winProbFor = ''
+let winProbSim: number | null = null
 watch(
-  [activeTab, slug, season],
-  ([tab, sl, s]) => {
-    if (tab === 'projections' && sl && !isUuid(sl)) fetchWinProbHistory(sl, s)
+  [activeTab, slug, season, simLastUpdated],
+  ([tab, sl, s, sim]) => {
+    if (tab !== 'projections' || !sl || isUuid(sl)) return
+    const simAt = sim?.getTime() ?? null
+    const sameSeason = winProbFor === `${sl}/${s}`
+    const refresh = sameSeason && winProbSim !== null && simAt !== null && simAt !== winProbSim
+    winProbFor = `${sl}/${s}`
+    winProbSim = sameSeason ? simAt : null
+    fetchWinProbHistory(sl, s, { refresh })
   },
   { immediate: true },
 )
@@ -670,7 +697,10 @@ watch(
           </template>
           <template #content>
             <div v-if="winProbError" class="text-sm text-red-500 p-4">⚠️ {{ winProbError }}</div>
-            <div v-else-if="winProbLoading" class="py-8 text-center text-surface-400">
+            <div
+              v-else-if="winProbLoading && !winProbHistory"
+              class="py-8 text-center text-surface-400"
+            >
               <i class="pi pi-spinner pi-spin text-3xl mb-2"></i>
               <p class="text-sm">Loading chart data...</p>
             </div>

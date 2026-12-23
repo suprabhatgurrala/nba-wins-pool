@@ -26,7 +26,8 @@ export function useWinProbabilityHistory() {
       if (loadedFor === key) history.value = data
     } catch (e: any) {
       console.error('Error fetching win probability history:', e)
-      if (loadedFor !== key) return
+      // A failed refresh keeps the history that's already on screen
+      if (loadedFor !== key || history.value) return
       error.value = e?.message || 'Failed to fetch win probability history'
       loadedFor = null
     } finally {
