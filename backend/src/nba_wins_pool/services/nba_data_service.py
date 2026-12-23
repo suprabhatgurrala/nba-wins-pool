@@ -252,6 +252,21 @@ class NbaDataService:
             return (await nba_live_data.current()).season
         return await asyncio.to_thread(self.get_current_season)
 
+    async def is_season_upcoming(self, season_year: str) -> bool:
+        """Whether *season_year* is one the NBA hasn't published yet.
+
+        The site moves to the new season on August 1, but nba.com keeps serving the last one until it releases the
+        new schedule. Until then there are no games to load, and fetching the season like a past one could store an
+        incomplete schedule for good.
+        """
+        current_season = await self.get_current_season_async()
+        return bool(current_season) and season_year > current_season
+
+    async def is_season_past(self, season_year: str) -> bool:
+        """Whether *season_year* is before the current one, so its results are final. False if that isn't known."""
+        current_season = await self.get_current_season_async()
+        return bool(current_season) and season_year < current_season
+
     async def is_season_finished(self, season_year: str) -> bool:
         """Earlier seasons are finished, later ones aren't; the current one finishes when ESPN's postseason ends."""
         current_season = await self.get_current_season_async()
@@ -425,6 +440,8 @@ class NbaDataService:
             sorted chronologically.
         """
         milestones = []
+        if season_year and await self.is_season_upcoming(season_year):
+            return milestones
 
         try:
             raw_schedule = await self._get_raw_schedule_cached(season_year)
@@ -731,8 +748,10 @@ class NbaDataService:
         """The shared game DataFrame for a season; never hand it out without copying.
 
         The current season comes from the live poller's snapshot (or a 10 s cache where no poller runs); a past
-        season can't change, so it's built once.
+        season can't change, so it's built once. An upcoming season has no games yet.
         """
+        if await self.is_season_upcoming(season_year):
+            return self._no_games()
         if season_year == await self.get_current_season_async():
             if nba_live_data.is_running:
                 return (await nba_live_data.current()).game_df
@@ -748,6 +767,11 @@ class NbaDataService:
         season_type_dates = await asyncio.to_thread(self._get_espn_season_type_dates, season_year)
         game_df = pd.DataFrame(await self.get_historical_schedule_cached(season_year, season_type_dates))
         return self._finalize_game_df(game_df)
+
+    def _no_games(self) -> pd.DataFrame:
+        """A game DataFrame with no rows but the usual columns and types."""
+        placeholder = self._parse_game_data({"gameStatus": NBAGameStatus.PREGAME}, "2000-01-01T00:00:00Z")
+        return self._finalize_game_df(pd.DataFrame([placeholder])).iloc[:0]
 
     def _finalize_game_df(self, game_df: pd.DataFrame) -> pd.DataFrame:
         """Convert date_time to Eastern and add winning_team/losing_team columns."""

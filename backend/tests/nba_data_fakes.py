@@ -5,6 +5,9 @@ class AsyncNbaDataMethods:
     async def get_current_season_async(self):
         return self.get_current_season()
 
+    async def is_season_past(self, season):
+        return season < await self.get_current_season_async()
+
     async def get_scoreboard_date_async(self, season):
         return self.get_scoreboard_date(season)
 
