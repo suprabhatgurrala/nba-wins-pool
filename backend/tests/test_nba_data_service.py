@@ -1307,7 +1307,7 @@ class TestSeasonMilestones:
             return_value=_mock_requests_get(espn_fixture),
         ):
             nba_service.get_current_season.cache_clear()
-            with patch.object(nba_service, "get_current_season", return_value="2024-25"):
+            with patch.object(nba_service, "get_current_season", return_value="2026-27"):
                 result = await nba_service.get_season_milestones("2025-26")
 
         assert len(result) == 2
@@ -1375,6 +1375,46 @@ class TestGamecardfeedForOtherDates:
                 nba_service.apply_gamecardfeed_overlay_for_date(pd.DataFrame(), date(2026, 10, 22), date(2026, 10, 21))
 
         assert fetch.call_count == 2
+
+
+class TestUpcomingSeason:
+    """From August 1 until the NBA publishes its new schedule, the site asks for a season nba.com doesn't have yet."""
+
+    @pytest.fixture
+    def current_2026_27(self, nba_service):
+        with patch.object(nba_service, "get_current_season_async", AsyncMock(return_value="2026-27")):
+            yield nba_service
+
+    async def test_only_later_seasons_are_upcoming(self, current_2026_27):
+        assert await current_2026_27.is_season_upcoming("2027-28")
+        assert not await current_2026_27.is_season_upcoming("2026-27")
+        assert not await current_2026_27.is_season_upcoming("2025-26")
+
+    async def test_only_earlier_seasons_are_past(self, current_2026_27):
+        assert await current_2026_27.is_season_past("2025-26")
+        assert not await current_2026_27.is_season_past("2026-27")
+        assert not await current_2026_27.is_season_past("2027-28")
+
+    async def test_nothing_is_upcoming_or_past_when_the_current_season_is_unknown(self, nba_service):
+        with patch.object(nba_service, "get_current_season_async", AsyncMock(return_value=None)):
+            assert not await nba_service.is_season_upcoming("2027-28")
+            assert not await nba_service.is_season_past("2025-26")
+
+    async def test_has_no_games_and_fetches_or_stores_no_schedule(self, current_2026_27, mock_repo):
+        with (
+            patch.object(current_2026_27, "_fetch_schedule_raw") as fetch_schedule,
+            patch.object(current_2026_27, "_get_espn_season_type_dates") as fetch_dates,
+        ):
+            games = await current_2026_27.get_game_data("2027-28")
+            milestones = await current_2026_27.get_season_milestones("2027-28")
+
+        assert games.empty
+        assert {"home_team", "away_team", "winning_team", "losing_team", "status"} <= set(games.columns)
+        assert pd.api.types.is_datetime64_any_dtype(games["date_time"])
+        assert milestones == []
+        fetch_schedule.assert_not_called()
+        fetch_dates.assert_not_called()
+        mock_repo.save.assert_not_called()
 
 
 class TestIsSeasonFinished:

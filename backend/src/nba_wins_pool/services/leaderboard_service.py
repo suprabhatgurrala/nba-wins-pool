@@ -119,11 +119,11 @@ class LeaderboardService:
     ) -> dict[str, list[dict[str, Any]]]:
         """Generate leaderboard with roster and team-level stats.
 
-        Projections are only computed for the current season, and only when a book has posted
+        Projections are only computed for the current or an upcoming season, and only when a book has posted
         win totals for it; otherwise the leaderboard renders records without expected wins
         rather than failing.
 
-        Past (non-current) seasons are final and never change, so this reads a materialized
+        Past seasons are final and never change, so this reads a materialized
         snapshot instead of replaying the full game-schedule computation, lazily materializing
         it on first read if it isn't there yet.
 
@@ -135,7 +135,8 @@ class LeaderboardService:
         Returns:
             Dict with keys "roster" and "team" containing leaderboard data
         """
-        current = season == await self.nba_data_service.get_current_season_async()
+        # An upcoming season isn't final either: it must not be materialized or cached as a past one
+        current = not await self.nba_data_service.is_season_past(season)
         checked_at = await self.nba_data_service.get_live_checked_at(season)
         data = await result_cache.get(
             ("leaderboard", pool_id, season),
@@ -372,8 +373,8 @@ class LeaderboardService:
         """Compute the leaderboard from scratch by replaying the season's full game schedule."""
         game_df = await self.nba_data_service.get_game_data(season)
 
-        # Handle empty games case
-        scoreboard_date = None
+        # Without games (an upcoming season), every record is 0-0 whatever the date
+        scoreboard_date = date.today()
         if not game_df.empty:
             scoreboard_date = await self.nba_data_service.get_scoreboard_date_async(season)
 
@@ -675,7 +676,7 @@ class LeaderboardService:
         Returns:
             Dict with "date", "scoreboard_date" (ISO date strings), "games" list and "nba_checked_at"
         """
-        current = season == await self.nba_data_service.get_current_season_async()
+        current = not await self.nba_data_service.is_season_past(season)
         checked_at = await self.nba_data_service.get_live_checked_at(season)
         data = await result_cache.get(
             ("today_games", pool_id, season, game_date),

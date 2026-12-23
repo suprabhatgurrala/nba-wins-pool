@@ -7,7 +7,7 @@ import pytest
 from nba_data_fakes import AsyncNbaDataMethods
 
 from nba_wins_pool.services.leaderboard_service import LeaderboardService
-from nba_wins_pool.services.nba_data_service import NBAGameStatus
+from nba_wins_pool.services.nba_data_service import NbaDataService, NBAGameStatus
 from nba_wins_pool.services.pool_season_service import TeamRosterMappings
 from nba_wins_pool.types.season_str import SeasonStr
 
@@ -466,6 +466,66 @@ async def test_leaderboard_renders_when_no_projections_for_current_season():
     assert {row["team"] for row in result["team"]} == {"Team A", "Team B"}
     assert all("expected_wins" not in row for row in result["team"])
     assert sum(row["wins"] for row in result["roster"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_upcoming_season_shows_drafted_rosters_at_0_0_and_is_not_materialized():
+    """A pool can draft before the NBA publishes the season's schedule, when nba.com still serves the last one."""
+    team_a, team_b = (SimpleNamespace(id=uuid4(), abbreviation=a) for a in ("TMA", "TMB"))
+
+    class NoGamesNbaDataService(FakeNbaDataService):
+        def get_current_season(self):
+            return "2026-27"
+
+        def get_scoreboard_date(self, season):
+            raise AssertionError("an upcoming season has no scoreboard")
+
+        async def get_game_data(self, season):
+            return NbaDataService(None, None)._no_games()
+
+    class FakePoolSeasonService:
+        async def get_team_roster_mappings(self, **_: object):
+            teams_df = pd.DataFrame(
+                {
+                    "team_external_id": [100, 200],
+                    "roster_name": ["Roster A", "Roster B"],
+                    "auction_price": [25.0, 30.0],
+                    "logo_url": ["logo-a", "logo-b"],
+                    "team_name": ["Team A", "Team B"],
+                    "abbreviation": ["TMA", "TMB"],
+                }
+            ).set_index("team_external_id")
+            return TeamRosterMappings(teams_df=teams_df, roster_names=["Roster A", "Roster B"])
+
+    class FakeAuctionValuationService:
+        async def get_expected_wins(self, season=None, as_of=None, teams=None):
+            return pd.DataFrame({"abbreviation": ["TMA", "TMB"], "expected_wins": [50.0, 40.0]}), None, "FanDuel"
+
+    team_repository = CountingTeamRepository()
+    team_repository.teams = [team_a, team_b]
+    service = LeaderboardService(
+        db_session=None,
+        pool_repository=None,
+        pool_season_repository=FakePoolSeasonRepository(),
+        roster_repository=None,
+        roster_slot_repository=None,
+        team_repository=team_repository,
+        nba_data_service=NoGamesNbaDataService([], [], None),
+        pool_season_service=FakePoolSeasonService(),
+        auction_valuation_service=FakeAuctionValuationService(),
+        simulation_results_repository=FakeSimulationResultsRepository(),
+        # Reading or writing stored results would fail on these
+        team_season_result_repository=None,
+        pool_team_season_result_repository=None,
+        auction_repository=None,
+    )
+
+    result = await service.get_leaderboard(
+        uuid4(), SeasonStr("2027-28"), pool_season=SimpleNamespace(id=uuid4(), auction_projection_date=None)
+    )
+
+    assert [(r["name"], r["wins"], r["losses"]) for r in result["roster"]] == [("Roster A", 0, 0), ("Roster B", 0, 0)]
+    assert {t["team"]: t["expected_wins"] for t in result["team"]} == {"Team A": 50.0, "Team B": 40.0}
 
 
 @pytest.mark.asyncio

@@ -54,7 +54,7 @@ class WinsRaceService:
 
     async def get_wins_race(self, pool_id: UUID, season: SeasonStr) -> dict[str, Any]:
         """Generate cumulative wins and losses time series data for each roster."""
-        current = season == await self.nba_data_service.get_current_season_async()
+        current = not await self.nba_data_service.is_season_past(season)
         checked_at = await self.nba_data_service.get_live_checked_at(season)
         data = await result_cache.get(
             ("wins_race", pool_id, season), lambda: self._compute_wins_race(pool_id, season), current=current
