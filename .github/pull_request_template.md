@@ -33,6 +33,7 @@ Body:
 ## Screenshots
 
 <!-- UI changes only; delete otherwise.
+Attach images with `--attach ./shot.png` on `gh pr create` or `gh pr edit` (gh 2.99+).
 
 | Before | After |
 |---|---|
