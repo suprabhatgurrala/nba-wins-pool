@@ -34,6 +34,8 @@ Body:
 
 <!-- UI changes only; delete otherwise.
 
+Use gh cli v2.99+ which adds support for --attach to directly attach images to PR descriptions.
+
 | Before | After |
 |---|---|
 | | |
