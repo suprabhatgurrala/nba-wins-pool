@@ -340,7 +340,7 @@ const projectionAge = computed(() => {
     fetchedAt: null,
     now: undefined,
   }
-  if (auctionOverview.value?.status !== 'not_started') return onDate
+  if (auctionOverview.value?.status === 'completed') return onDate
   // Only read the ticking clock when showing a relative time, to avoid re-rendering every second
   const now = new Date(currentTime.value)
   if (now.getTime() - fetchedAt.getTime() > 7 * 24 * 60 * 60 * 1000) return onDate
@@ -393,20 +393,20 @@ const selectedParticipant = computed(
 )
 const currentLot = computed(() => auctionOverview.value?.current_lot ?? null)
 
-// Get the timestamp of the last event (most recent event is first in the array)
-const lastEventTimestamp = computed(() => {
-  if (!events.value.length) return null
-  const lastEvent = events.value[0]
-  const timestamp = lastEvent.timestamp || lastEvent.created_at
-  return parseUTCTimestampToMs(timestamp)
+// Get the timestamp of the last bid (most recent event is first in the array). Other events, like a
+// participant joining, must not reset the timer. Opening a lot counts, since it places the first bid.
+const lastBidTimestamp = computed(() => {
+  const lastBid = events.value.find((e) => e.type === 'bid_accepted')
+  if (!lastBid) return null
+  return parseUTCTimestampToMs(lastBid.timestamp || lastBid.created_at)
 })
 
-// Format elapsed time since last event
+// Format elapsed time since last bid
 const timeSinceLastBid = computed(() => {
-  if (!lastEventTimestamp.value || !currentLot.value || currentLot.value.status !== 'open') {
+  if (!lastBidTimestamp.value || !currentLot.value || currentLot.value.status !== 'open') {
     return null
   }
-  const elapsed = Math.max(0, Math.floor((currentTime.value - lastEventTimestamp.value) / 1000))
+  const elapsed = Math.max(0, Math.floor((currentTime.value - lastBidTimestamp.value) / 1000))
   const minutes = Math.floor(elapsed / 60)
   const seconds = elapsed % 60
   return `${minutes}:${seconds.toString().padStart(2, '0')}`
@@ -590,6 +590,13 @@ watch(
     }
   },
   { immediate: true },
+)
+// An amount entered for one team must not carry over to the next
+watch(
+  () => currentLot.value?.id,
+  () => {
+    bidAmount.value = null
+  },
 )
 // Re-clamp when participant or budgets change
 watch([selectedParticipant, smartMaxBid, nextMinBid], () => {
@@ -1026,9 +1033,20 @@ const onSubmitBid = async () => {
       <!-- <p class="text-xl font-medium text-surface-400 italic text-center">{{ auctionOverview?.season }}</p> -->
     </div>
 
+    <!-- First load: later refreshes keep showing the auction -->
+    <div v-if="!auctionOverview" class="flex justify-center px-4 py-12">
+      <Message v-if="auctionOverviewError" severity="error">{{ auctionOverviewError }}</Message>
+      <i
+        v-else
+        class="pi pi-spinner pi-spin text-3xl text-surface-400"
+        role="status"
+        aria-label="Loading auction"
+      ></i>
+    </div>
+
     <!-- Empty State: No participants or lots configured -->
     <div
-      v-if="!participants.length || !auctionOverview?.lots.length"
+      v-else-if="!participants.length || !auctionOverview.lots.length"
       class="flex items-center justify-center px-4 py-12"
     >
       <Panel class="max-w-md text-surface-400" header="Configure Your Auction">
@@ -1038,7 +1056,7 @@ const onSubmitBid = async () => {
           </p>
           <ul class="text-sm list-disc list-inside space-y-1 mt-2">
             <li v-if="!participants.length">Import participants from pool rosters</li>
-            <li v-if="!auctionOverview?.lots.length">Import lots from the NBA league</li>
+            <li v-if="!auctionOverview.lots.length">Import lots from the NBA league</li>
           </ul>
         </div>
       </Panel>
