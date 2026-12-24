@@ -10,6 +10,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import CreatePoolDialog from '@/components/pool/CreatePoolDialog.vue'
+import type { PoolSummary } from '@/types/pool'
 import { getCurrentSeason } from '@/utils/season'
 import { useIsPhone } from '@/v2/composables/useIsPhone'
 import { useStarredPools } from '@/v2/composables/useStarredPools'
@@ -18,13 +19,6 @@ import { HOME } from '@/v2/utils/icons'
 import LoadingSpinner from './LoadingSpinner.vue'
 import { chipOn } from '@/v2/utils/ui'
 import AppIcon from './AppIcon.vue'
-
-interface PoolSummary {
-  id: string
-  slug: string
-  name: string
-  seasons?: { season: string }[]
-}
 
 const props = defineProps<{
   currentSlug: string

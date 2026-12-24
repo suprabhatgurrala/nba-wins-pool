@@ -20,8 +20,9 @@ import { useTeamColors } from '@/composables/useTeamColors'
 import { useTodayGames } from '@/composables/useTodayGames'
 import BoxScoreTable from '@/v2/components/BoxScoreTable.vue'
 import CardHeader from '@/v2/components/CardHeader.vue'
-import LoadingSpinner from '@/v2/components/LoadingSpinner.vue'
 import DayGamesList from '@/v2/components/DayGamesList.vue'
+import LineScore from '@/v2/components/LineScore.vue'
+import LoadingSpinner from '@/v2/components/LoadingSpinner.vue'
 import VenueLine from '@/v2/components/VenueLine.vue'
 import { useBoxScore } from '@/v2/composables/useBoxScore'
 import type { BoxScoreTeamStats } from '@/types/boxScore'
@@ -107,6 +108,7 @@ const played = computed(() =>
 const statsLoading = computed(
   () => !!game.value && game.value.status !== 1 && !box.value && boxLoading.value,
 )
+const showStats = computed(() => !!played.value || statsLoading.value)
 /** Before tip-off: who's ruled out, per team, from the NBA's pregame box score. */
 const injuryReport = computed(() => {
   const b = box.value
@@ -171,13 +173,6 @@ const fact = computed(() => {
 const winnerColor = computed(() => {
   const side = game.value && winnerSide(game.value)
   return side ? colors.value![side] : null
-})
-
-// Line score: every scheduled period, with dashes for ones not played yet
-const periodLabels = computed(() => {
-  const b = box.value
-  if (!b) return []
-  return Array.from({ length: b.period_count }, (_, i) => (i < 4 ? `Q${i + 1}` : `OT${i - 3}`))
 })
 
 /**
@@ -276,7 +271,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
         </template>
       </Card>
       <div class="flex min-w-0 flex-col gap-4 lg:col-start-2">
-        <div class="grid gap-4" :class="{ 'lg:grid-cols-[3fr_2fr]': played || statsLoading }">
+        <div class="grid gap-4" :class="{ 'lg:grid-cols-[3fr_2fr]': showStats }">
           <!-- Score, owners, win chance and the line score -->
           <Card :class="[cardBase, gameLine(live)]" :pt="fillPt">
             <template #content>
@@ -377,59 +372,12 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                   <p v-if="fact" class="mt-1 text-center text-xs text-surface-400">{{ fact }}</p>
                 </div>
 
-                <!-- While the quarters load, one spinner stands in for them, centered on the card like the other
-                     cards' spinners: fixed columns, the team's and the total's equally wide -->
-                <table
-                  v-if="played || statsLoading"
-                  class="w-full text-sm tabular-nums"
-                  :class="{ 'table-fixed': statsLoading }"
-                >
-                  <thead>
-                    <tr :class="labelClass">
-                      <th
-                        class="py-1 text-left font-semibold"
-                        :class="{ 'w-12': statsLoading }"
-                      ></th>
-                      <th v-if="statsLoading"></th>
-                      <template v-else>
-                        <th
-                          v-for="p in periodLabels"
-                          :key="p"
-                          class="w-10 py-1 text-right font-semibold"
-                        >
-                          {{ p }}
-                        </th>
-                      </template>
-                      <th class="w-12 py-1 text-right font-semibold">T</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr
-                      v-for="(s, row) in sides"
-                      :key="s.side"
-                      :class="{ 'text-surface-500': s.lost }"
-                    >
-                      <td class="py-1">
-                        <span class="font-bold">{{ s.tricode }}</span>
-                      </td>
-                      <template v-if="statsLoading">
-                        <td v-if="row === 0" rowspan="2" class="leading-none">
-                          <LoadingSpinner label="Loading quarter scores" compact />
-                        </td>
-                      </template>
-                      <template v-else>
-                        <td
-                          v-for="(p, i) in periodLabels"
-                          :key="p"
-                          class="py-1 text-right text-surface-400"
-                        >
-                          {{ s.box?.periods[i]?.score ?? '—' }}
-                        </td>
-                      </template>
-                      <td class="py-1 text-right font-bold">{{ s.score }}</td>
-                    </tr>
-                  </tbody>
-                </table>
+                <LineScore
+                  v-if="showStats"
+                  :sides="sides"
+                  :period-count="box?.period_count ?? 0"
+                  :loading="statsLoading"
+                />
 
                 <!-- "Arena · City, ST" on the left and the national network on the right, as on the game
                      cards; desktop puts the officials above it, to fill the space under the line score -->
@@ -447,7 +395,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
           </Card>
 
           <!-- Team stats, side by side -->
-          <Card v-if="played || statsLoading" :class="cardClass" :pt="cardPt">
+          <Card v-if="showStats" :class="cardClass" :pt="cardPt">
             <template #header>
               <CardHeader icon="pi pi-table" title="Team stats" />
             </template>
@@ -523,7 +471,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
         </p>
 
         <!-- Each team's players -->
-        <template v-if="played || statsLoading">
+        <template v-if="showStats">
           <Card v-for="s in sides" :key="s.side" :class="cardClass" :pt="cardPt">
             <template #header>
               <CardHeader>

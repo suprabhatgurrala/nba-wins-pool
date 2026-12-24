@@ -133,6 +133,19 @@ async def _pool_for_slug(slug: str, pool_repo: PoolRepository) -> Pool:
     return pool
 
 
+async def _pool_with_season(
+    slug: str,
+    season: SeasonStr,
+    pool_repo: PoolRepository = Depends(get_pool_repository),
+    pool_season_repo: PoolSeasonRepository = Depends(get_pool_season_repository),
+) -> Pool:
+    """The pool, or a 404 when it doesn't have the season: its games would come from the NBA, slowly."""
+    pool = await _pool_for_slug(slug, pool_repo)
+    if not await pool_season_repo.exists(pool.id, season):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pool season not found")
+    return pool
+
+
 @router.get("/pools/slug/{slug}/seasons/{season}", response_class=Response, responses={200: {"model": PoolSeasonPage}})
 async def season_page(
     slug: str,
@@ -145,16 +158,14 @@ async def season_page(
 
 @router.get("/pools/slug/{slug}/seasons/{season}/live", response_class=Response)
 async def season_live(
-    slug: str,
     season: SeasonStr,
-    pool_repo: PoolRepository = Depends(get_pool_repository),
+    pool: Pool = Depends(_pool_with_season),
     roster_slot_repo: RosterSlotRepository = Depends(get_roster_slot_repository),
     leaderboard_service: LeaderboardService = Depends(get_leaderboard_service),
     wins_race_service: WinsRaceService = Depends(get_wins_race_service),
     nba_data_service: NbaDataService = Depends(get_nba_data_service),
 ):
     """Standings, wins race and the day's games; standings and wins race are null until a team is drafted."""
-    pool = await _pool_for_slug(slug, pool_repo)
     drafted = await roster_slot_repo.any_for_pool_season(pool.id, season)
     checked_at = await nba_data_service.get_live_checked_at(season)
     return JSONResponse(
@@ -181,14 +192,12 @@ async def season_win_probability_history(
 
 @router.get("/pools/slug/{slug}/seasons/{season}/games", response_class=Response)
 async def season_games(
-    slug: str,
     season: SeasonStr,
     date: date = Query(..., description="Date to fetch games for (YYYY-MM-DD)."),
-    pool_repo: PoolRepository = Depends(get_pool_repository),
+    pool: Pool = Depends(_pool_with_season),
     leaderboard_service: LeaderboardService = Depends(get_leaderboard_service),
 ):
     """Games on a given date with pool ownership info."""
-    pool = await _pool_for_slug(slug, pool_repo)
     return JSONResponse(await leaderboard_service.get_today_games(pool.id, season, game_date=date))
 
 

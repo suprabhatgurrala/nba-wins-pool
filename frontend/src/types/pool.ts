@@ -136,6 +136,11 @@ export interface Pool {
   created_at: string
 }
 
+/** A pool as the pool selector lists it. */
+export type PoolSummary = Pick<Pool, 'id' | 'slug' | 'name'> & {
+  seasons?: Pick<PoolSeason, 'season'>[]
+}
+
 export interface PoolCreate {
   slug: string
   name: string

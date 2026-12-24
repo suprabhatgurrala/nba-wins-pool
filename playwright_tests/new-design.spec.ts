@@ -142,7 +142,23 @@ test.describe('New design', () => {
     await page.addInitScript((slug) => localStorage.setItem('wp.homePool', slug), POOL);
     await page.goto('/no/such/page');
     await page.getByRole('button', { name: 'Home' }).click();
-    await expect(page).toHaveURL(new RegExp(`/pools/${POOL}$`));
+    await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/pools/${POOL}(\\?|$)`));
+  });
+
+  test("opens the latest season when the pool doesn't have the current one", async ({ page }) => {
+    // Whatever today's date, the pool has only the seeded season
+    await page.route(/\/api\/pools\/slug\/[^/]+\/seasons\/[^/]+$/, (route) =>
+      route.request().url().endsWith(SEASON) ? route.continue() : route.fulfill({ status: 404 }),
+    );
+    await page.goto(`/pools/${POOL}`);
+    await expect(page).toHaveURL(HOME);
+    await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible();
+  });
+
+  test("shows the missing page for a season the pool doesn't have", async ({ page }) => {
+    await page.goto(`/pools/${POOL}?season=1999-00`);
+    await expect(page.getByText('Page Not Found')).toBeVisible();
   });
 
   test('goes to the pools list when the home pool is what was missing', async ({ page }) => {

@@ -10,7 +10,10 @@ import Button from 'primevue/button'
 import Menu from 'primevue/menu'
 import SiteHeader from '@/components/common/SiteHeader.vue'
 import TopBanner from '@/components/common/TopBanner.vue'
+import { usePool } from '@/composables/usePool'
+import { usePoolSeasons } from '@/composables/usePoolSeasons'
 import { providePoolContext } from '@/v2/composables/usePoolContext'
+import { useKnownPools } from '@/v2/composables/useKnownPools'
 import { usePendingRoute } from '@/v2/composables/usePendingRoute'
 import LoadingSpinner from '@/v2/components/LoadingSpinner.vue'
 import PoolMenu from '@/v2/components/PoolMenu.vue'
@@ -23,33 +26,33 @@ const toast = useToast()
 const ctx = providePoolContext()
 const { slug, season, page, pageError, activeAuction, setQuery } = ctx
 
-interface PoolSummary {
-  id: string
-  slug: string
-  name: string
-  seasons?: { season: string }[]
-}
-/** Pools seen in this visit or picked from the list, so switching shows the header before the pool loads. */
-const known = ref(new Map<string, PoolSummary>())
-watch(page, (p) => {
-  if (!p) return
-  const { id, name } = p.pool
-  known.value.set(slug.value, {
-    id,
-    slug: slug.value,
-    name: p.overview?.name || name,
-    seasons: p.seasons,
-  })
-})
-const summary = computed(() => known.value.get(slug.value) ?? null)
+const { summary, remember } = useKnownPools(slug, page)
 const seasons = computed(() =>
   [...(summary.value?.seasons ?? [])].map((s) => s.season).sort((a, b) => b.localeCompare(a)),
 )
 
-watch(pageError, (err) => {
-  if (err && String(err).includes('HTTP 404')) {
-    router.replace({ name: 'not-found', state: { missingPool: slug.value } })
+const { pool, fetchPoolBySlug } = usePool()
+const { fetchPoolSeasons } = usePoolSeasons()
+/** The pool's latest season, or undefined when there's no such pool or it has no seasons. */
+async function latestSeason(poolSlug: string) {
+  await fetchPoolBySlug(poolSlug)
+  if (!pool.value) return undefined
+  const all = await fetchPoolSeasons(pool.value.id).catch(() => [])
+  return all.map((s) => s.season).sort((a, b) => b.localeCompare(a))[0]
+}
+
+const missing = computed(() => !!pageError.value?.includes('HTTP 404'))
+watch(missing, async (isMissing) => {
+  if (!isMissing) return
+  const missingPool = slug.value
+  // A bare link means the current season; before a pool has one (each fall), open its latest instead
+  if (!route.query.season) {
+    const latest = await latestSeason(missingPool)
+    // Another pool or season was opened meanwhile
+    if (slug.value !== missingPool || route.query.season) return
+    if (latest) return setQuery({ season: latest })
   }
+  router.replace({ name: 'not-found', state: { missingPool } })
 })
 
 const TABS = [
@@ -159,7 +162,7 @@ async function share() {
         {{ summary.name }}
         <i class="pi pi-chevron-down text-sm text-surface-400"></i>
       </button>
-      <p v-else-if="pageError">{{ pageError }}</p>
+      <p v-else-if="pageError && !missing">{{ pageError }}</p>
       <p v-else class="text-3xl font-extrabold text-surface-500">&nbsp;</p>
       <button
         type="button"
@@ -177,7 +180,7 @@ async function share() {
         v-model:visible="showPoolPicker"
         :current-slug="slug"
         :current="summary"
-        @open="known.set($event.slug, $event)"
+        @open="remember"
         :season="season"
         :tab="activeTab"
         :range="rangeQuery"

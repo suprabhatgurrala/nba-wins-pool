@@ -15,6 +15,7 @@ import TimeAgo from '@/components/common/TimeAgo.vue'
 import GameDatePicker from '@/components/pool/GameDatePicker.vue'
 import { useTodayGames } from '@/composables/useTodayGames'
 import GameCard from '@/v2/components/GameCard.vue'
+import LoadingSpinner from '@/v2/components/LoadingSpinner.vue'
 import RosterFilter from '@/v2/components/RosterFilter.vue'
 import { gameFacts } from '@/v2/utils/gameFacts'
 import { sortGames } from '@/v2/utils/gameCards'
@@ -194,9 +195,7 @@ const stepClass =
       </template>
       <template #content>
         <p v-if="error" class="p-4 text-sm text-red-500">⚠️ {{ error }}</p>
-        <div v-else-if="loading" class="py-10 text-center text-surface-400">
-          <i class="pi pi-spinner pi-spin text-2xl"></i>
-        </div>
+        <LoadingSpinner v-else-if="loading" label="Loading games" />
         <div v-else-if="!games.length" class="px-4 py-10 text-center">
           <p class="text-sm font-semibold">No games on {{ dayLabel }}</p>
           <p class="mt-1 text-xs text-surface-400">Use the arrows to jump to the next game day.</p>
