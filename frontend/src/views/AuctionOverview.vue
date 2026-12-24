@@ -443,6 +443,21 @@ const maxBidFor = (participant: AuctionOverviewParticipant) => {
   const budget = Math.floor(parseFloat(participant.budget) || 0)
   return Math.max(0, budget - teamsLeftAfter * minIncrement.value)
 }
+// What winning at this amount would leave a participant to spend on the rest of their teams, or why they can't bid it
+const budgetPreview = (
+  participant: AuctionOverviewParticipant | null,
+  amount: number | null,
+  minBid: number,
+) => {
+  if (!participant || !amount) return null
+  if (amount < minBid) return `Below the ${formatCurrency(minBid)} minimum`
+  const maxBid = maxBidFor(participant)
+  if (amount > maxBid) return `Over the ${formatCurrency(maxBid)} maximum`
+  const left = formatCurrency(parseFloat(participant.budget) - amount)
+  const teamsLeft = requiredTeams.value - (participant.lots_won?.length ?? 0) - 1
+  if (teamsLeft <= 0) return `Leaves ${left} with a full roster`
+  return `Leaves ${left} for ${teamsLeft} more ${teamsLeft === 1 ? 'team' : 'teams'}`
+}
 // Why a participant is out of the bidding, or null if they aren't. The high bidder is still in it.
 const outOfBiddingReason = (participant: ParticipantSummary) => {
   if (auctionOverview.value?.status !== 'active') return null
@@ -579,25 +594,17 @@ const draftedTeams = computed(() => selectedParticipant.value?.lots_won.length ?
 const smartMaxBid = computed(() =>
   selectedParticipant.value ? maxBidFor(selectedParticipant.value) : 0,
 )
-// An amount entered for one team must not carry over to the next
-watch(
-  () => currentLot.value?.id,
-  () => {
-    bidAmount.value = null
-  },
+// An amount entered for one team or participant must not carry over to the next. Otherwise leave it alone, even
+// when it's no longer valid: changing it could submit a bid they never chose.
+watch([() => currentLot.value?.id, selectedParticipantId], () => {
+  bidAmount.value = null
+})
+const nominationParticipant = computed(
+  () => participants.value.find((p) => p.id === nominationParticipantId.value) ?? null,
 )
-// Clear an amount the participant can't afford. When they're outbid, leave the amount alone: raising it to the
-// new minimum could submit a bid they never chose.
-watch([selectedParticipant, smartMaxBid, nextMinBid], () => {
-  const max = smartMaxBid.value
-  if (bidAmount.value != null && (nextMinBid.value > max || bidAmount.value > max)) {
-    bidAmount.value = null
-  }
-})
-const nominationMaxBid = computed(() => {
-  const p = participants.value.find((x) => x.id === nominationParticipantId.value)
-  return p ? maxBidFor(p) : null
-})
+const nominationMaxBid = computed(() =>
+  nominationParticipant.value ? maxBidFor(nominationParticipant.value) : null,
+)
 const nominationQuickBids = computed(() => {
   const value = Number(selectedTeamForNomination.value?.auction_value)
   const max = nominationMaxBid.value
@@ -653,12 +660,13 @@ const bidIsValid = computed(() => {
   const amt = Number(bidAmount.value)
   return Number.isInteger(amt) && amt >= nextMinBid.value && amt <= smartMaxBid.value
 })
-const submitBidLabel = computed(() => {
-  if (bidAmount.value != null && bidAmount.value < nextMinBid.value) {
-    return `Minimum bid is ${formatCurrency(nextMinBid.value)}`
-  }
-  return 'Submit Bid'
-})
+const nominationIsValid = computed(
+  () =>
+    nominationBidAmount.value != null &&
+    nominationMaxBid.value != null &&
+    nominationBidAmount.value >= minIncrement.value &&
+    nominationBidAmount.value <= nominationMaxBid.value,
+)
 
 // Format event for display
 function formatEventMessage(event: any) {
@@ -1147,17 +1155,16 @@ const onSubmitBid = async () => {
                           @click="
                             bidAmount = Math.max(
                               nextMinBid,
-                              (bidAmount || nextMinBid) - minIncrement,
+                              Math.min(smartMaxBid, (bidAmount || nextMinBid) - minIncrement),
                             )
                           "
                         />
                       </InputGroupAddon>
-                      <!-- No minimum bid here: the input would raise a lower amount to it on blur -->
+                      <!-- No minimum or maximum bid here: the input would change the amount to fit on blur -->
                       <InputNumber
                         input-class="text-center"
                         v-model="bidAmount"
                         :min="0"
-                        :max="smartMaxBid"
                         :step="minIncrement"
                         mode="decimal"
                         :useGrouping="false"
@@ -1203,10 +1210,18 @@ const onSubmitBid = async () => {
                       />
                     </div>
 
+                    <p
+                      v-if="bidAmount"
+                      class="text-sm text-surface-400"
+                      data-testid="budget-preview"
+                    >
+                      {{ budgetPreview(selectedParticipant, bidAmount, nextMinBid) }}
+                    </p>
+
                     <!-- Submit Button -->
                     <Button
                       v-if="bidAmount"
-                      :label="submitBidLabel"
+                      label="Submit Bid"
                       :icon="bidIsValid ? 'pi pi-check' : undefined"
                       :loading="biddingLoading"
                       :disabled="!bidIsValid"
@@ -1937,7 +1952,10 @@ const onSubmitBid = async () => {
                 @click="
                   nominationBidAmount = Math.max(
                     minIncrement,
-                    (nominationBidAmount || minIncrement) - minIncrement,
+                    Math.min(
+                      nominationMaxBid ?? minIncrement,
+                      (nominationBidAmount || minIncrement) - minIncrement,
+                    ),
                   )
                 "
               />
@@ -1945,18 +1963,27 @@ const onSubmitBid = async () => {
             <InputNumber
               input-class="text-center"
               v-model="nominationBidAmount"
-              :min="minIncrement"
+              :min="0"
               :step="minIncrement"
               mode="decimal"
               :useGrouping="false"
               placeholder="Enter opening bid"
+              @input="(e) => (nominationBidAmount = typeof e.value === 'number' ? e.value : null)"
             />
             <InputGroupAddon>
               <Button
                 icon="pi pi-plus"
                 text
                 size="small"
-                @click="nominationBidAmount = (nominationBidAmount || 0) + minIncrement"
+                :disabled="
+                  nominationMaxBid == null || (nominationBidAmount ?? 0) >= nominationMaxBid
+                "
+                @click="
+                  nominationBidAmount = Math.min(
+                    nominationMaxBid ?? minIncrement,
+                    (nominationBidAmount || 0) + minIncrement,
+                  )
+                "
               />
             </InputGroupAddon>
           </InputGroup>
@@ -1972,6 +1999,13 @@ const onSubmitBid = async () => {
               @click="nominationBidAmount = q.amount"
             />
           </div>
+          <p
+            v-if="nominationParticipant && nominationBidAmount"
+            class="text-sm text-surface-400"
+            data-testid="budget-preview"
+          >
+            {{ budgetPreview(nominationParticipant, nominationBidAmount, minIncrement) }}
+          </p>
         </div>
 
         <!-- Error Message -->
@@ -1987,11 +2021,9 @@ const onSubmitBid = async () => {
           />
           <Button
             label="Nominate"
-            icon="pi pi-check"
+            :icon="nominationIsValid ? 'pi pi-check' : undefined"
             :loading="nominationSubmitting"
-            :disabled="
-              !nominationParticipantId || !nominationBidAmount || nominationBidAmount < minIncrement
-            "
+            :disabled="!nominationIsValid"
             @click="submitNomination"
           />
         </div>

@@ -97,16 +97,17 @@ test.describe('auction draft page', () => {
 
     const input = page.getByPlaceholder('Enter bid amount');
     const submit = page.getByRole('button', { name: 'Submit Bid' });
-    const tooLow = page.getByRole('button', { name: 'Minimum bid is $25' });
+    const preview = page.getByTestId('budget-preview');
     await input.pressSequentially('20');
     await expect(submit).toBeEnabled();
 
     await bid(request, lots[0], who.Cam, 24);
-    await expect(tooLow).toBeDisabled();
+    await expect(preview).toHaveText('Below the $25 minimum');
+    await expect(submit).toBeDisabled();
     await expect(input).toHaveValue('20');
     await input.blur();
     await expect(input).toHaveValue('20');
-    await expect(tooLow).toBeDisabled();
+    await expect(submit).toBeDisabled();
 
     await input.press('ControlOrMeta+a');
     await input.pressSequentially('30');
@@ -146,11 +147,88 @@ test.describe('auction draft page', () => {
     await expect(row('BE')).toHaveCSS('opacity', '0.45');
   });
 
+  test('previews what a bid leaves in the budget', async ({ page, request }) => {
+    const preview = page.getByTestId('budget-preview');
+    await bid(request, lots[0], who.Ben, 10);
+    await participateAs(page, auctionId, 'Alice');
+
+    const input = page.getByPlaceholder('Enter bid amount');
+    await expect(input).toBeVisible();
+    await expect(preview).toHaveCount(0);
+    await input.pressSequentially('88');
+    await expect(preview).toHaveText('Leaves $112 for 4 more teams');
+    await input.pressSequentially('8');
+    await expect(preview).toHaveText('Over the $196 maximum');
+    await input.blur();
+    await api(request, 'post', `/auctions/${auctionId}/participants/${who.Cam}/join`);
+    await expect(page.getByText('joined', { exact: true })).toHaveCount(2);
+    await expect(input).toHaveValue('888');
+    await expect(page.getByRole('button', { name: 'Submit Bid' })).toBeDisabled();
+
+    // With one spot left, a win fills the roster
+    await api(request, 'patch', `/auction-lots/${lots[0]}`, { status: 'closed' });
+    for (const lot of lots.slice(1, 5)) {
+      await bid(request, lot, who.Alice, 10);
+      await api(request, 'patch', `/auction-lots/${lot}`, { status: 'closed' });
+    }
+    await bid(request, lots[5], who.Ben, 5);
+    await expect(page.getByRole('button', { name: 'Max: $160' })).toBeVisible();
+    await input.pressSequentially('60');
+    await expect(preview).toHaveText('Leaves $100 with a full roster');
+  });
+
+  test('previews the budget when nominating', async ({ page, request }) => {
+    await useSeededTeamIds(page, request, auctionId);
+    await participateAs(page, auctionId, 'Alice');
+    await openNomination(page);
+
+    const preview = page.getByTestId('budget-preview');
+    await expect(preview).toHaveText('Leaves $199 for 4 more teams');
+    const input = page.getByPlaceholder('Enter opening bid');
+    await input.press('ControlOrMeta+a');
+    await input.pressSequentially('50');
+    await expect(preview).toHaveText('Leaves $150 for 4 more teams');
+    const nominate = page.getByRole('button', { name: 'Nominate', exact: true });
+    await expect(nominate).toBeEnabled();
+
+    await input.pressSequentially('0');
+    await expect(preview).toHaveText('Over the $196 maximum');
+    await input.blur();
+    await expect(input).toHaveValue('500');
+    await expect(nominate).toBeDisabled();
+  });
+
+  test('explains a rejected nomination in plain words', async ({ page, request }) => {
+    await useSeededTeamIds(page, request, auctionId);
+    // This page hasn't heard yet that Ben nominated a team first
+    await page.route('**/events*', (route) => route.abort());
+    await participateAs(page, auctionId, 'Alice');
+    await openNomination(page);
+    await bid(request, lots[0], who.Ben, 10);
+    await page.getByRole('button', { name: 'Nominate', exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText('Current lot must be closed before opening a new lot');
+    await expect(page.getByRole('dialog')).not.toContainText('detail');
+  });
+
   test('shows how old the valuations are during the draft', async ({ page }) => {
     await page.goto(`/auctions/${auctionId}`);
     await expect(page.getByText(/1 hour ago|1h ago/).first()).toBeVisible();
   });
 });
+
+/** Teams get new IDs on every seed, so give the fixture's teams this database's IDs to make them nominatable. */
+async function useSeededTeamIds(page: Page, request: APIRequestContext, auctionId: string) {
+  const overview = await api(request, 'get', `/auctions/${auctionId}/overview`);
+  const ids = Object.fromEntries(overview.lots.map((l: any) => [l.team.name, l.team.id]));
+  const data = VALUATION.data.map((t: any) => ({ ...t, team_id: ids[t.team_name] }));
+  await page.route('**/valuation-data', (route) => route.fulfill({ json: { ...VALUATION, data } }));
+}
+
+async function openNomination(page: Page) {
+  await page.getByRole('button', { name: 'Nominate team' }).first().click();
+  // The dialog moves focus to itself as it opens, which would interrupt typing or a click
+  await expect(page.getByRole('dialog').locator(':focus')).toHaveCount(1);
+}
 
 async function participateAs(page: Page, auctionId: string, name: string) {
   await page.goto(`/auctions/${auctionId}`);
