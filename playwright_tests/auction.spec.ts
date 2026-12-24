@@ -97,16 +97,17 @@ test.describe('auction draft page', () => {
 
     const input = page.getByPlaceholder('Enter bid amount');
     const submit = page.getByRole('button', { name: 'Submit Bid' });
-    const tooLow = page.getByRole('button', { name: 'Minimum bid is $25' });
+    const preview = page.getByTestId('budget-preview');
     await input.pressSequentially('20');
     await expect(submit).toBeEnabled();
 
     await bid(request, lots[0], who.Cam, 24);
-    await expect(tooLow).toBeDisabled();
+    await expect(preview).toHaveText('Below the $25 minimum');
+    await expect(submit).toBeDisabled();
     await expect(input).toHaveValue('20');
     await input.blur();
     await expect(input).toHaveValue('20');
-    await expect(tooLow).toBeDisabled();
+    await expect(submit).toBeDisabled();
 
     await input.press('ControlOrMeta+a');
     await input.pressSequentially('30');

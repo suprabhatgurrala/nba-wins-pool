@@ -443,9 +443,14 @@ const maxBidFor = (participant: AuctionOverviewParticipant) => {
   const budget = Math.floor(parseFloat(participant.budget) || 0)
   return Math.max(0, budget - teamsLeftAfter * minIncrement.value)
 }
-// What winning at this amount would leave a participant to spend on the rest of their teams
-const budgetPreview = (participant: AuctionOverviewParticipant | null, amount: number | null) => {
+// What winning at this amount would leave a participant to spend on the rest of their teams, or why they can't bid it
+const budgetPreview = (
+  participant: AuctionOverviewParticipant | null,
+  amount: number | null,
+  minBid: number,
+) => {
   if (!participant || !amount) return null
+  if (amount < minBid) return `Below the ${formatCurrency(minBid)} minimum`
   const maxBid = maxBidFor(participant)
   if (amount > maxBid) return `Over the ${formatCurrency(maxBid)} maximum`
   const left = formatCurrency(parseFloat(participant.budget) - amount)
@@ -662,9 +667,6 @@ const nominationIsValid = computed(
     nominationBidAmount.value >= minIncrement.value &&
     nominationBidAmount.value <= nominationMaxBid.value,
 )
-// A bid button says why it's off when the amount is too low; the budget preview covers too high
-const bidButtonLabel = (label: string, amount: number | null, min: number) =>
-  amount != null && amount < min ? `Minimum bid is ${formatCurrency(min)}` : label
 
 // Format event for display
 function formatEventMessage(event: any) {
@@ -1213,13 +1215,13 @@ const onSubmitBid = async () => {
                       class="text-sm text-surface-400"
                       data-testid="budget-preview"
                     >
-                      {{ budgetPreview(selectedParticipant, bidAmount) }}
+                      {{ budgetPreview(selectedParticipant, bidAmount, nextMinBid) }}
                     </p>
 
                     <!-- Submit Button -->
                     <Button
                       v-if="bidAmount"
-                      :label="bidButtonLabel('Submit Bid', bidAmount, nextMinBid)"
+                      label="Submit Bid"
                       :icon="bidIsValid ? 'pi pi-check' : undefined"
                       :loading="biddingLoading"
                       :disabled="!bidIsValid"
@@ -2002,7 +2004,7 @@ const onSubmitBid = async () => {
             class="text-sm text-surface-400"
             data-testid="budget-preview"
           >
-            {{ budgetPreview(nominationParticipant, nominationBidAmount) }}
+            {{ budgetPreview(nominationParticipant, nominationBidAmount, minIncrement) }}
           </p>
         </div>
 
@@ -2018,7 +2020,7 @@ const onSubmitBid = async () => {
             @click="showNominationDialog = false"
           />
           <Button
-            :label="bidButtonLabel('Nominate', nominationBidAmount, minIncrement)"
+            label="Nominate"
             :icon="nominationIsValid ? 'pi pi-check' : undefined"
             :loading="nominationSubmitting"
             :disabled="!nominationIsValid"
