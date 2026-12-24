@@ -114,6 +114,38 @@ test.describe('auction draft page', () => {
     await expect(page.getByText('You are the current high bidder')).toBeVisible();
   });
 
+  test('fades participants who are out of the bidding', async ({ page, request }) => {
+    const row = (initials: string) => page.getByTestId('auction-participant').filter({ hasText: initials });
+    const close = (lot: string) => api(request, 'patch', `/auction-lots/${lot}`, { status: 'closed' });
+
+    // Ben's $196 is the most anyone can bid while keeping $1 for each of their other 4 teams
+    await bid(request, lots[0], who.Ben, 196);
+    await page.goto(`/auctions/${auctionId}`);
+    await expect(row('AL')).toContainText('Max $196');
+    await expect(row('AL')).toHaveCSS('opacity', '0.45');
+    await expect(row('CA')).toContainText('Max $196');
+    await expect(row('BE')).not.toContainText('Max');
+    await expect(row('BE')).toHaveCSS('opacity', '1');
+
+    // Between lots nobody is priced out
+    await expect(page.getByText('LIVE', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await close(lots[0]);
+    await expect(row('AL')).toHaveCSS('opacity', '1');
+    await expect(row('BE')).toHaveCSS('opacity', '1');
+
+    await bid(request, lots[1], who.Alice, 2);
+    await expect(row('BE')).toContainText('Max $1');
+    await expect(row('CA')).toHaveCSS('opacity', '1');
+    await close(lots[1]);
+
+    for (const lot of lots.slice(2, 6)) {
+      await bid(request, lot, who.Ben, 1);
+      await close(lot);
+    }
+    await expect(row('BE')).toContainText('Roster full');
+    await expect(row('BE')).toHaveCSS('opacity', '0.45');
+  });
+
   test('shows how old the valuations are during the draft', async ({ page }) => {
     await page.goto(`/auctions/${auctionId}`);
     await expect(page.getByText(/1 hour ago|1h ago/).first()).toBeVisible();

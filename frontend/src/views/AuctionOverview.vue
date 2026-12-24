@@ -437,6 +437,21 @@ const participantSummaries = computed<ParticipantSummary[]>(() =>
     }
   }),
 )
+// The most a participant can bid while keeping the minimum bid for each team they'd still need after this one
+const maxBidFor = (participant: AuctionOverviewParticipant) => {
+  const teamsLeftAfter = Math.max(requiredTeams.value - (participant.lots_won?.length ?? 0) - 1, 0)
+  const budget = Math.floor(parseFloat(participant.budget) || 0)
+  return Math.max(0, budget - teamsLeftAfter * minIncrement.value)
+}
+// Why a participant is out of the bidding, or null if they aren't. The high bidder is still in it.
+const outOfBiddingReason = (participant: ParticipantSummary) => {
+  if (auctionOverview.value?.status !== 'active') return null
+  if (participant.remainingSlots === 0) return 'Roster full'
+  if (currentLot.value?.status !== 'open') return null
+  if (currentLot.value.winning_bid?.bidder_name === participant.name) return null
+  const maxBid = maxBidFor(participant)
+  return maxBid < nextMinBid.value ? `Max ${formatCurrency(maxBid)}` : null
+}
 // Budget is deducted server-side when a bid is placed, so show "before - bid = leftover" for the high bidder
 const participantPendingBid = (participant: ParticipantSummary) => {
   const bid = currentLot.value?.winning_bid
@@ -561,19 +576,9 @@ const participantTreeNodes = computed<TreeNode[]>(() => {
   }))
 })
 const draftedTeams = computed(() => selectedParticipant.value?.lots_won.length ?? 0)
-const remainingToDraftAfterWin = computed(() =>
-  Math.max(requiredTeams.value - draftedTeams.value - 1, 0),
+const smartMaxBid = computed(() =>
+  selectedParticipant.value ? maxBidFor(selectedParticipant.value) : 0,
 )
-const remainingBudget = computed(() =>
-  selectedParticipant.value ? parseFloat(selectedParticipant.value.budget) : 0,
-)
-const smartMaxBid = computed(() => {
-  // Enforce smart max: budget - (min_bid_increment × remaining teams to draft after this win)
-  const budget = Math.floor(Number(remainingBudget.value) || 0)
-  const reserve = Math.max(0, Number(remainingToDraftAfterWin.value) || 0) * minIncrement.value
-  const cap = Math.max(0, budget - reserve)
-  return Math.floor(cap)
-})
 // An amount entered for one team must not carry over to the next
 watch(
   () => currentLot.value?.id,
@@ -591,10 +596,7 @@ watch([selectedParticipant, smartMaxBid, nextMinBid], () => {
 })
 const nominationMaxBid = computed(() => {
   const p = participants.value.find((x) => x.id === nominationParticipantId.value)
-  if (!p) return null
-  const budget = Math.floor(parseFloat(p.budget) || 0)
-  const remainingAfter = Math.max(requiredTeams.value - (p.lots_won?.length ?? 0) - 1, 0)
-  return Math.max(0, budget - remainingAfter * minIncrement.value)
+  return p ? maxBidFor(p) : null
 })
 const nominationQuickBids = computed(() => {
   const value = Number(selectedTeamForNomination.value?.auction_value)
@@ -1360,7 +1362,18 @@ const onSubmitBid = async () => {
                   <Column headerClass="hidden">
                     <template #body="{ node }">
                       <div class="flex flex-col w-full">
-                        <div class="flex items-center w-full">
+                        <div
+                          class="flex items-center w-full transition-opacity"
+                          :class="
+                            node.data.type === 'participant' &&
+                            outOfBiddingReason(node.data.participant)
+                              ? 'opacity-45'
+                              : ''
+                          "
+                          :data-testid="
+                            node.data.type === 'participant' ? 'auction-participant' : undefined
+                          "
+                        >
                           <!-- Avatar Section -->
                           <div class="flex min-w-0 flex-1 items-center gap-3">
                             <PlayerAvatar
@@ -1449,6 +1462,15 @@ const onSubmitBid = async () => {
                             >
                               {{ participantPendingBid(node.data.participant)?.before }} -
                               {{ participantPendingBid(node.data.participant)?.bid }} =
+                            </span>
+                            <span
+                              v-else-if="
+                                node.data.type === 'participant' &&
+                                outOfBiddingReason(node.data.participant)
+                              "
+                              class="text-xs"
+                            >
+                              {{ outOfBiddingReason(node.data.participant) }}
                             </span>
                             <Tag
                               :value="
@@ -1682,7 +1704,10 @@ const onSubmitBid = async () => {
                   class="rounded-lg"
                   :class="selectedParticipantId === participant.id ? 'bg-primary/20' : ''"
                 >
-                  <div class="flex justify-between items-center p-1">
+                  <div
+                    class="flex justify-between items-center p-1"
+                    :class="outOfBiddingReason(participant) ? 'opacity-45' : ''"
+                  >
                     <div class="flex items-center gap-2">
                       <PlayerAvatar :name="participant.name" size="small" />
                       <p class="text-sm font-medium">{{ participant.name }}</p>
