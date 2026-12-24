@@ -11,6 +11,8 @@ import Menu from 'primevue/menu'
 import SiteHeader from '@/components/common/SiteHeader.vue'
 import TopBanner from '@/components/common/TopBanner.vue'
 import { providePoolContext } from '@/v2/composables/usePoolContext'
+import { usePendingRoute } from '@/v2/composables/usePendingRoute'
+import LoadingSpinner from '@/v2/components/LoadingSpinner.vue'
 import PoolMenu from '@/v2/components/PoolMenu.vue'
 import PoolPicker from '@/v2/components/PoolPicker.vue'
 import WelcomeDialog from '@/v2/components/WelcomeDialog.vue'
@@ -21,14 +23,33 @@ const toast = useToast()
 const ctx = providePoolContext()
 const { slug, season, page, pageError, activeAuction, setQuery } = ctx
 
-const pool = computed(() => page.value?.pool ?? null)
-const overview = computed(() => page.value?.overview ?? null)
+interface PoolSummary {
+  id: string
+  slug: string
+  name: string
+  seasons?: { season: string }[]
+}
+/** Pools seen in this visit or picked from the list, so switching shows the header before the pool loads. */
+const known = ref(new Map<string, PoolSummary>())
+watch(page, (p) => {
+  if (!p) return
+  const { id, name } = p.pool
+  known.value.set(slug.value, {
+    id,
+    slug: slug.value,
+    name: p.overview?.name || name,
+    seasons: p.seasons,
+  })
+})
+const summary = computed(() => known.value.get(slug.value) ?? null)
 const seasons = computed(() =>
-  [...(page.value?.seasons ?? [])].map((s) => s.season).sort((a, b) => b.localeCompare(a)),
+  [...(summary.value?.seasons ?? [])].map((s) => s.season).sort((a, b) => b.localeCompare(a)),
 )
 
 watch(pageError, (err) => {
-  if (err && String(err).includes('HTTP 404')) router.replace({ name: 'not-found' })
+  if (err && String(err).includes('HTTP 404')) {
+    router.replace({ name: 'not-found', state: { missingPool: slug.value } })
+  }
 })
 
 const TABS = [
@@ -43,9 +64,12 @@ const SUBPAGE_TAB: Record<string, string> = {
   'v2-pool-game': 'v2-pool-games',
   'v2-pool-roster': 'v2-pool-pool',
 }
+const tabOf = (name: unknown) => SUBPAGE_TAB[String(name)] ?? String(name ?? '')
+/** The tab lights up as soon as it's tapped, even if its page is still downloading. */
+const { pending, slow } = usePendingRoute()
 const activeTab = computed(() => {
-  const name = String(route.name ?? '')
-  return SUBPAGE_TAB[name] ?? name
+  const next = tabOf(pending.value?.name)
+  return TABS.some((t) => t.name === next) ? next : tabOf(route.name)
 })
 
 /** Tab links keep the season and range, so switching tabs stays on the same view of the pool. */
@@ -78,7 +102,7 @@ async function share() {
   // A fresh timestamp makes services that cache embeds by URL (Discord) re-scrape the preview.
   const base = `${window.location.origin}${route.fullPath}`
   const url = `${base}${base.includes('?') ? '&' : '?'}t=${Date.now()}`
-  const title = pool.value?.name || 'NBA Wins Pool'
+  const title = summary.value?.name || 'NBA Wins Pool'
   if (navigator.maxTouchPoints > 0 && navigator.share) {
     try {
       await navigator.share({ title, url })
@@ -107,6 +131,7 @@ async function share() {
         variant="outlined"
         severity="secondary"
         aria-label="Share"
+        class="rounded-lg!"
         @click="share"
       />
     </template>
@@ -116,6 +141,7 @@ async function share() {
         variant="outlined"
         severity="secondary"
         aria-label="Menu"
+        class="rounded-lg!"
         @click="showDrawer = true"
       />
     </template>
@@ -124,13 +150,13 @@ async function share() {
   <main>
     <div class="flex flex-col items-center pb-2">
       <button
-        v-if="pool"
+        v-if="summary"
         type="button"
         class="flex items-center gap-2 text-3xl font-extrabold text-center hover:text-primary transition-colors"
         aria-haspopup="dialog"
         @click="showPoolPicker = true"
       >
-        {{ overview?.name || pool.name }}
+        {{ summary.name }}
         <i class="pi pi-chevron-down text-sm text-surface-400"></i>
       </button>
       <p v-else-if="pageError">{{ pageError }}</p>
@@ -150,6 +176,8 @@ async function share() {
       <PoolPicker
         v-model:visible="showPoolPicker"
         :current-slug="slug"
+        :current="summary"
+        @open="known.set($event.slug, $event)"
         :season="season"
         :tab="activeTab"
         :range="rangeQuery"
@@ -175,7 +203,8 @@ async function share() {
       </RouterLink>
     </nav>
 
-    <RouterView />
+    <LoadingSpinner v-if="slow" label="Loading page" />
+    <RouterView v-else />
 
     <PoolMenu v-model:visible="showDrawer" />
     <WelcomeDialog />

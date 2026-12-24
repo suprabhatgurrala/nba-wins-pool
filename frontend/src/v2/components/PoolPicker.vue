@@ -15,6 +15,8 @@ import { useIsPhone } from '@/v2/composables/useIsPhone'
 import { useStarredPools } from '@/v2/composables/useStarredPools'
 import { shortSeason } from '@/v2/utils/format'
 import { HOME } from '@/v2/utils/icons'
+import LoadingSpinner from './LoadingSpinner.vue'
+import { chipOn } from '@/v2/utils/ui'
 import AppIcon from './AppIcon.vue'
 
 interface PoolSummary {
@@ -26,6 +28,8 @@ interface PoolSummary {
 
 const props = defineProps<{
   currentSlug: string
+  /** The pool being viewed, once it has loaded. */
+  current?: PoolSummary | null
   /** The season being viewed. */
   season?: string
   /** The tab being viewed (its route name); switching pools stays on it. */
@@ -33,16 +37,28 @@ const props = defineProps<{
   range?: string
 }>()
 const visible = defineModel<boolean>('visible', { required: true })
+/** The pool being switched to, so the header can name it before it loads. */
+const emit = defineEmits<{ open: [pool: PoolSummary] }>()
 
 const router = useRouter()
 const isPhone = useIsPhone()
 const { isStarred, toggleStar, isHome, toggleHome } = useStarredPools()
 
-const pools = ref<PoolSummary[]>([])
+const loaded = ref<PoolSummary[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
 const query = ref('')
 const showCreate = ref(false)
+
+/**
+ * Until the list loads, the home pool alone if it's the one on screen: its name and seasons are known
+ * already, and home comes first in the list, so it stays put when the rest arrive.
+ */
+const pools = computed(() => {
+  const { current, currentSlug } = props
+  if (loaded.value.length) return loaded.value
+  return current?.slug === currentSlug && isHome(currentSlug) ? [current] : []
+})
 
 async function load() {
   loading.value = true
@@ -50,7 +66,7 @@ async function load() {
   try {
     const res = await fetch('/api/pools?include_seasons=true')
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    pools.value = await res.json()
+    loaded.value = await res.json()
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Unknown error'
   } finally {
@@ -62,7 +78,7 @@ watch(visible, (open) => {
   if (!open) return
   query.value = ''
   expanded.value = new Set()
-  if (!pools.value.length) load()
+  if (!loaded.value.length) load()
 })
 
 /** A chip's label: 2024-25 as 24-25. */
@@ -134,6 +150,7 @@ function open(p: PoolSummary, season?: string) {
     season ?? (props.season && seasonsOf(p).includes(props.season) ? props.season : undefined)
   if (p.slug === props.currentSlug && (target ?? currentSeason) === (props.season ?? currentSeason))
     return
+  emit('open', p)
   const query: Record<string, string> = {}
   if (target && target !== currentSeason) query.season = target
   if (props.range) query.range = props.range
@@ -163,13 +180,6 @@ const isViewing = (p: PoolSummary, s: string) =>
     <InputText v-model="query" placeholder="Find a pool by name or link" class="w-full" />
 
     <div class="flex max-h-[50vh] flex-col gap-3 overflow-y-auto">
-      <p v-if="loading" class="py-4 text-center text-sm text-surface-400">Loading pools…</p>
-      <p v-else-if="error" class="py-4 text-center text-sm text-red-400">
-        Couldn't load pools ({{ error }})
-      </p>
-      <p v-else-if="!sections.length" class="py-4 text-center text-sm text-surface-400">
-        No pools match “{{ query }}”
-      </p>
       <section v-for="s in sections" :key="s.label" class="flex flex-col gap-1">
         <h3 class="px-1 text-[11px] font-semibold uppercase tracking-wide text-surface-400">
           {{ s.label }}
@@ -222,11 +232,11 @@ const isViewing = (p: PoolSummary, s: string) =>
               v-for="s in shownSeasons(p)"
               :key="s"
               type="button"
-              class="rounded-md border px-2 py-1 tabular-nums transition-colors"
+              class="rounded-lg border px-2 py-1 tabular-nums transition-colors"
               :class="
                 isViewing(p, s)
-                  ? 'border-primary text-primary'
-                  : 'border-surface-700 text-surface-400 hover:border-primary hover:text-primary'
+                  ? chipOn
+                  : 'border-surface-700 text-surface-400 hover:border-surface-500 hover:text-surface-0'
               "
               :aria-label="`${p.name} ${s}`"
               :aria-current="isViewing(p, s) ? 'page' : undefined"
@@ -239,7 +249,7 @@ const isViewing = (p: PoolSummary, s: string) =>
             <button
               v-if="hiddenCount(p) > 0"
               type="button"
-              class="flex items-center gap-1 rounded-md border border-dashed border-surface-700 px-2 py-1 text-surface-400 transition-colors hover:border-primary hover:text-primary"
+              class="flex items-center gap-1 rounded-lg border border-dashed border-surface-700 px-2 py-1 text-surface-400 transition-colors hover:border-surface-500 hover:text-surface-0"
               :aria-label="`Show ${hiddenCount(p)} more seasons of ${p.name}`"
               @click.stop="expand(p)"
               @keydown.enter.stop
@@ -249,6 +259,13 @@ const isViewing = (p: PoolSummary, s: string) =>
           </div>
         </div>
       </section>
+      <LoadingSpinner v-if="loading" label="Loading pools" />
+      <p v-else-if="error" class="py-4 text-center text-sm text-red-400">
+        Couldn't load pools ({{ error }})
+      </p>
+      <p v-else-if="!sections.length" class="py-4 text-center text-sm text-surface-400">
+        No pools match “{{ query }}”
+      </p>
     </div>
 
     <div

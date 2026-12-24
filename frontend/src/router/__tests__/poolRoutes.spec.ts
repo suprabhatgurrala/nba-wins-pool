@@ -6,6 +6,13 @@ import type { Design } from '@/v2/utils/prefs'
 vi.mock('../../views/PoolSeasonOverview.vue', () => ({ default: {} }))
 vi.mock('../../views/PoolHomeView.vue', () => ({ default: {} }))
 vi.mock('../../views/ParticipantHistoryView.vue', () => ({ default: {} }))
+vi.mock('@/v2/views/PoolShell.vue', () => ({ default: {} }))
+vi.mock('@/v2/views/OverviewView.vue', () => ({ default: {} }))
+vi.mock('@/v2/views/GamesView.vue', () => ({ default: {} }))
+vi.mock('@/v2/views/GameView.vue', () => ({ default: {} }))
+vi.mock('@/v2/views/StatsView.vue', () => ({ default: {} }))
+vi.mock('@/v2/views/PoolView.vue', () => ({ default: {} }))
+vi.mock('@/v2/views/RosterView.vue', () => ({ default: {} }))
 
 async function land(design: Design, to: string | object) {
   const router = createRouter({ history: createMemoryHistory(), routes: poolRoutes(design) })

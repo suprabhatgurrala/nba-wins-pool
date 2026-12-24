@@ -64,7 +64,7 @@ const TIPS = [
       Some tips to get you started, all in the
       <!-- The header's menu button, in miniature -->
       <span
-        class="mx-0.5 inline-flex size-6 items-center justify-center rounded-md border border-surface-700 align-middle"
+        class="mx-0.5 inline-flex size-6 items-center justify-center rounded-lg border border-surface-700 align-middle"
         role="img"
         aria-label="Menu"
         ><i class="pi pi-bars text-[11px]"></i

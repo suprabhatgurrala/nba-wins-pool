@@ -32,7 +32,7 @@ function toggle(name: string) {
       :key="c.name"
       type="button"
       :aria-pressed="highlighted.has(c.name)"
-      class="flex min-w-0 items-center gap-2 rounded-md border px-2 py-1 text-xs transition-colors"
+      class="flex min-w-0 items-center gap-2 rounded-lg border px-2 py-1 text-xs transition-colors"
       :class="
         highlighted.has(c.name)
           ? 'border-[color:var(--chip)] bg-[color-mix(in_srgb,var(--chip)_14%,transparent)] font-semibold text-surface-0'

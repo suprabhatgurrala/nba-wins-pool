@@ -5,7 +5,7 @@
  * `?members=`). Today's date uses the shell's live data, so it updates during games; other dates are
  * fetched on their own.
  */
-import { cardClass } from '@/v2/utils/ui'
+import { cardClass, linkClass } from '@/v2/utils/ui'
 import { computed, watch } from 'vue'
 import { useNow } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
@@ -38,7 +38,10 @@ const viewDate = computed(() => wantedDate.value ?? liveDate.value)
 watch(
   [wantedDate, onLiveDate, slug, season],
   ([d, live, sl, s]) => {
-    if (d && !live && sl) other.fetchGamesForDate(sl, s, d)
+    if (!d || live || !sl) return
+    // A date seen before shows as it was while it's refreshed
+    other.showLoadedDay(sl, s, d)
+    other.fetchGamesForDate(sl, s, d)
   },
   { immediate: true },
 )
@@ -47,11 +50,13 @@ const games = computed(() =>
   onLiveDate.value ? (todayGames.games.value ?? []) : (other.games.value ?? []),
 )
 const loading = computed(() =>
-  onLiveDate.value
-    ? !liveLoaded.value
-    : other.loading.value || other.gamesDate.value !== viewDate.value,
+  onLiveDate.value ? !liveLoaded.value : other.gamesDate.value !== viewDate.value,
 )
-const error = computed(() => (onLiveDate.value ? liveError.value : other.error.value))
+/** Another date's error shows only when there are no games from before to show instead. */
+const error = computed(() => {
+  if (onLiveDate.value) return liveError.value
+  return loading.value ? other.error.value : null
+})
 
 /** Change query state without adding history entries; defaults are dropped to keep links short. */
 function setQuery(changes: { date?: string | null; members?: string[] }) {
@@ -202,9 +207,7 @@ const stepClass =
           </p>
           <p class="mt-1 text-xs text-surface-400">
             {{ games.length }} other game{{ games.length === 1 ? '' : 's' }} ·
-            <button type="button" class="text-primary hover:underline" @click="members = []">
-              Show all
-            </button>
+            <button type="button" :class="linkClass" @click="members = []">Show all</button>
           </p>
         </div>
         <div

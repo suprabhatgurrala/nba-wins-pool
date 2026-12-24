@@ -4,7 +4,7 @@
  * `icon` goes before the label and `note` follows it in plain grey text. With `v-model:open`, the label
  * is a button that folds the box.
  */
-import { labelClass } from '@/v2/utils/ui'
+import { cardClass, labelClass } from '@/v2/utils/ui'
 import AppIcon from './AppIcon.vue'
 
 defineProps<{ label?: string; icon?: string; note?: string }>()
@@ -39,10 +39,7 @@ const open = defineModel<boolean | undefined>('open', { default: undefined })
         :class="{ 'rotate-180': open }"
       ></i>
     </component>
-    <div
-      v-if="open !== false"
-      class="overflow-hidden rounded-xl border border-surface-700 bg-surface-900/50"
-    >
+    <div v-if="open !== false" class="bg-surface-900/50" :class="cardClass">
       <slot />
     </div>
     <slot name="after" />

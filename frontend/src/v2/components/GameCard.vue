@@ -106,7 +106,7 @@ const network = computed(() => props.game.national_broadcaster_logos?.[0] ?? nul
       v-for="team in sides"
       :key="team.side"
       class="flex items-center gap-2.5"
-      :class="{ 'opacity-50': team.lost }"
+      :class="{ 'pointer-events-none opacity-50': team.lost }"
     >
       <img
         :src="team.logo"
@@ -126,7 +126,7 @@ const network = computed(() => props.game.national_broadcaster_logos?.[0] ?? nul
           <RouterLink
             v-if="team.owner"
             :to="links.roster(team.owner)"
-            class="relative hover:text-surface-0 hover:underline"
+            class="pointer-events-auto relative hover:text-surface-0 hover:underline"
             >{{ team.owner }}</RouterLink
           ><span v-else>—</span>
           <span v-if="team.owner && team.today"> · {{ team.today }}</span>
@@ -136,7 +136,7 @@ const network = computed(() => props.game.national_broadcaster_logos?.[0] ?? nul
         <div class="h-1.5 w-16 overflow-hidden rounded-full bg-surface-700 sm:w-20">
           <div
             class="h-full rounded-full transition-all duration-500"
-            :class="{ 'opacity-40': !team.favourite && game.status !== 1 }"
+            :class="{ 'pointer-events-none opacity-40': !team.favourite && game.status !== 1 }"
             :style="{ width: pct(team.pct), background: team.color }"
           ></div>
         </div>

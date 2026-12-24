@@ -1,6 +1,13 @@
 @import 'tailwindcss';
 @import 'tailwindcss-primeui';
-@custom-variant hover (&:hover);
+/* Only where a pointer can hover: a touch screen would leave the style on after a tap or a scroll */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+}
 @custom-variant compact (&:where([data-compact] *));
 
 :root {

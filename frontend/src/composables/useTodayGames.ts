@@ -1,6 +1,10 @@
 import { ref } from 'vue'
 import type { TodayGame, TodayGamesResponse } from '@/types/leaderboard'
 
+/** The last response for each date fetched, so the game page can open with what a list already loaded. */
+const loadedDays = new Map<string, TodayGamesResponse>()
+const dayKey = (slug: string, season: string, date: string) => `${slug}/${season}/${date}`
+
 export function useTodayGames() {
   const games = ref<TodayGame[] | null>(null)
   const gamesDate = ref<string | null>(null)
@@ -16,19 +20,32 @@ export function useTodayGames() {
     scoreboardDate.value = data.scoreboard_date
   }
 
+  /** Show a date's games as last loaded, without fetching; none if they weren't. */
+  function showLoadedDay(slug: string, season: string, date: string) {
+    const data = loadedDays.get(dayKey(slug, season, date))
+    if (data) return setTodayGames(data)
+    games.value = null
+    gamesDate.value = null
+  }
+
+  let latest = 0
   async function fetchGamesForDate(slug: string, season: string, date: string) {
+    // Stepping through dates quickly: only the last one asked for is shown
+    const request = ++latest
     loading.value = true
     error.value = null
     try {
       const url = `/api/pools/slug/${encodeURIComponent(slug)}/seasons/${encodeURIComponent(season)}/games?date=${encodeURIComponent(date)}`
       const res = await fetch(url)
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      setTodayGames(await res.json())
+      const data: TodayGamesResponse = await res.json()
+      loadedDays.set(dayKey(slug, season, data.date ?? date), data)
+      if (request === latest) setTodayGames(data)
     } catch (e: any) {
       console.error('Error fetching games:', e)
-      error.value = e?.message || 'Failed to fetch games'
+      if (request === latest) error.value = e?.message || 'Failed to fetch games'
     } finally {
-      loading.value = false
+      if (request === latest) loading.value = false
     }
   }
 
@@ -60,6 +77,7 @@ export function useTodayGames() {
     error,
     loading,
     setTodayGames,
+    showLoadedDay,
     fetchGamesForDate,
     goToPrevDay,
     goToNextDay,

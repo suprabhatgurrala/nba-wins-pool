@@ -53,6 +53,105 @@ test.describe('New design', () => {
     await expect(page.getByText('Careers', { exact: true })).toBeVisible();
   });
 
+  test("doesn't offer pinning in a past season", async ({ page }) => {
+    await page.goto(HOME);
+    await expect(page.getByRole('list', { name: "Today's games" }).getByRole('listitem').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /^(Pin|Unpin) / })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(page.getByRole('dialog').getByText('Reset site settings')).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('Auto-pin games')).toHaveCount(0);
+  });
+
+  test('opens a game before its stats load', async ({ page }) => {
+    await page.goto(HOME);
+    const games = page.getByRole('list', { name: "Today's games" });
+    await expect(games.getByRole('listitem').first()).toBeVisible();
+
+    // From here nothing the page asks for answers, as on a very slow connection
+    await page.route('**/*', () => {});
+    await games.getByRole('link').first().click();
+
+    await expect(page).toHaveURL(onSeason('/games/[^/?]+'));
+    await expect(page.getByRole('link', { name: 'Overview' }).first()).toBeVisible();
+    await expect(page.getByText('Team stats', { exact: true })).toBeVisible();
+    // The quarters, team stats, then each team's players
+    await expect(page.getByRole('status', { name: /^Loading / })).toHaveCount(4);
+  });
+
+  test('goes back to a date without waiting for it again', async ({ page }) => {
+    await page.goto(`/pools/${POOL}/games?season=${SEASON}&date=2026-04-10`);
+    const games = page.getByRole('link', { name: /, open game$/ });
+    await games.first().click();
+    await expect(page).toHaveURL(/\/games\/\d+\?/);
+
+    await page.route('**/*', () => {});
+    await page.getByRole('link', { name: 'All games' }).click();
+    await expect(games.first()).toBeVisible();
+  });
+
+  test('responds to a tab before its page has downloaded', async ({ page }) => {
+    await page.route(/StatsView/, () => {});
+    await page.goto(HOME);
+    await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible();
+
+    await tab(page, 'Stats').click();
+    await expect(tab(page, 'Stats')).toHaveClass(/border-primary/);
+    await expect(page.getByRole('status', { name: 'Loading page' })).toBeVisible();
+
+    // Changing your mind returns to the page that was open
+    await tab(page, 'Overview').click();
+    await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible();
+    await expect(tab(page, 'Overview')).toHaveClass(/border-primary/);
+  });
+
+  test('shows the home pool while the pools list loads', async ({ page }) => {
+    await page.addInitScript((slug) => {
+      localStorage.setItem('wp.starredPools', JSON.stringify([slug]));
+      localStorage.setItem('wp.homePool', slug);
+    }, POOL);
+    await page.route(/\/api\/pools\?include_seasons/, () => {});
+    await page.goto(HOME);
+    await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible();
+    await page.locator('main button[aria-haspopup="dialog"]').click();
+
+    const picker = page.getByRole('dialog');
+    await expect(picker.getByText('Viewing')).toBeVisible();
+    await expect(picker.getByRole('button', { name: new RegExp(` ${SEASON}$`) })).toBeVisible();
+    await expect(picker.getByRole('status', { name: 'Loading pools' })).toBeVisible();
+  });
+
+  test('names a pool as soon as it is picked', async ({ page }) => {
+    await page.goto(HOME);
+    const header = page.locator('main button[aria-haspopup="dialog"]');
+    const current = (await header.innerText()).trim();
+    await header.click();
+    // A season of another pool, labelled "<pool> <season>"
+    const other = page
+      .getByRole('dialog')
+      .locator(`button[aria-label$="${SEASON}"]:not([aria-label^="${current}"])`)
+      .first();
+    const label = (await other.getAttribute('aria-label'))!;
+
+    await page.route(/\/api\//, () => {});
+    await other.click();
+    await expect(header).toHaveText(label.replace(` ${SEASON}`, ''));
+  });
+
+  test('goes to the home pool from a missing page', async ({ page }) => {
+    await page.addInitScript((slug) => localStorage.setItem('wp.homePool', slug), POOL);
+    await page.goto('/no/such/page');
+    await page.getByRole('button', { name: 'Home' }).click();
+    await expect(page).toHaveURL(new RegExp(`/pools/${POOL}$`));
+  });
+
+  test('goes to the pools list when the home pool is what was missing', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('wp.homePool', 'no-such-pool'));
+    await page.goto('/pools/no-such-pool');
+    await page.getByRole('button', { name: 'Home' }).click();
+    await expect(page).toHaveURL(/\/pools$/);
+  });
+
   test('opens a roster from the leaderboard', async ({ page }) => {
     await page.goto(HOME);
     // A roster's row expands to its teams and a Profile link

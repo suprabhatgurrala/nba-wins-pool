@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { cardClass, cardPt } from '@/v2/utils/ui'
+import { cardClass, cardPt, linkClass } from '@/v2/utils/ui'
 /** v2 Overview: today's games, the leaderboard and the Win Probability chart. */
 import type { TodayGame } from '@/types/leaderboard'
 import { computed, ref } from 'vue'
@@ -89,6 +89,7 @@ const now = useNow({ interval: 10_000 })
         v-if="todayGames.games.value"
         :games="todayGames.games.value"
         :pool="slug"
+        :pinnable="isCurrentSeason"
         :date="todayGames.gamesDate.value"
         :to="gamePage"
         :roster="roster"
@@ -154,7 +155,7 @@ const now = useNow({ interval: 10_000 })
             <p>No standings yet: this season hasn't been drafted.</p>
             <button
               type="button"
-              class="text-primary hover:underline"
+              :class="linkClass"
               @click="switchDesign('classic', `/pools/${slug}/season/${season}`)"
             >
               Set up the season in the classic design →

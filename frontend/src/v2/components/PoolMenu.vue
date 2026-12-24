@@ -45,7 +45,8 @@ function confirmReset() {
     accept: resetSettings,
   })
 }
-const { slug, season, page, pageError, pageLoading, setQuery, reload } = usePoolContext()
+const { slug, season, isCurrentSeason, page, pageError, pageLoading, setQuery, reload } =
+  usePoolContext()
 const { updatePool } = usePools()
 const { isStarred, toggleStar, isHome, toggleHome } = useStarredPools()
 const { updatePoolSeason, createPoolSeason } = usePoolSeasons()
@@ -350,7 +351,7 @@ async function openRosters() {
       </MenuGroup>
 
       <MenuGroup label="Site settings" note="(this browser only)" class="mt-auto">
-        <MenuRow as="div" icon="pi pi-thumbtack" title="Auto-pin games">
+        <MenuRow v-if="isCurrentSeason" as="div" icon="pi pi-thumbtack" title="Auto-pin games">
           <template #title>
             <label for="auto-pin" class="whitespace-nowrap">Auto-pin games</label>
           </template>

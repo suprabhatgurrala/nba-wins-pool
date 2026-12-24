@@ -8,7 +8,7 @@
  * games (`?date=`, kept from the Games tab). The box score comes from `/api/games/{id}/boxscore`;
  * before tip-off it only has the injury report, which the page shows instead.
  */
-import { cardClass, cardPt, fillPt, labelClass } from '@/v2/utils/ui'
+import { cardBase, cardClass, cardPt, fillPt, gameLine, labelClass, linkClass } from '@/v2/utils/ui'
 import { shortReason } from '@/v2/utils/injury'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -20,6 +20,7 @@ import { useTeamColors } from '@/composables/useTeamColors'
 import { useTodayGames } from '@/composables/useTodayGames'
 import BoxScoreTable from '@/v2/components/BoxScoreTable.vue'
 import CardHeader from '@/v2/components/CardHeader.vue'
+import LoadingSpinner from '@/v2/components/LoadingSpinner.vue'
 import DayGamesList from '@/v2/components/DayGamesList.vue'
 import VenueLine from '@/v2/components/VenueLine.vue'
 import { useBoxScore } from '@/v2/composables/useBoxScore'
@@ -69,6 +70,8 @@ watch(
   [liveLoaded, liveGame, gameDate],
   ([loaded, live, d]) => {
     if (loaded && !live && d && other.gamesDate.value !== d) {
+      // What the Games tab loaded shows while it's refreshed
+      other.showLoadedDay(slug.value, season.value, d)
       other.fetchGamesForDate(slug.value, season.value, d)
     }
   },
@@ -99,6 +102,10 @@ const { box, loading: boxLoading, error: boxError } = useBoxScore(game)
 /** The box score once there are stats to show (the pregame one only has rosters). */
 const played = computed(() =>
   box.value && box.value.status !== 1 && game.value?.status !== 1 ? box.value : null,
+)
+/** The game has started and its box score is on the way: the stats' cards show a spinner until then. */
+const statsLoading = computed(
+  () => !!game.value && game.value.status !== 1 && !box.value && boxLoading.value,
 )
 /** Before tip-off: who's ruled out, per team, from the NBA's pregame box score. */
 const injuryReport = computed(() => {
@@ -249,9 +256,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
           <p class="text-sm font-semibold">Game not found</p>
           <p class="mt-1 text-xs text-surface-400">
             It may be on another day.
-            <RouterLink :to="gamesTab" class="text-primary hover:underline"
-              >Back to games</RouterLink
-            >
+            <RouterLink :to="gamesTab" :class="linkClass">Back to games</RouterLink>
           </p>
         </div>
       </template>
@@ -271,9 +276,9 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
         </template>
       </Card>
       <div class="flex min-w-0 flex-col gap-4 lg:col-start-2">
-        <div class="grid gap-4" :class="{ 'lg:grid-cols-[3fr_2fr]': played }">
+        <div class="grid gap-4" :class="{ 'lg:grid-cols-[3fr_2fr]': played || statsLoading }">
           <!-- Score, owners, win chance and the line score -->
-          <Card :class="cardClass" :pt="fillPt">
+          <Card :class="[cardBase, gameLine(live)]" :pt="fillPt">
             <template #content>
               <div class="flex h-full flex-col gap-4 px-3 py-4 sm:px-4">
                 <div class="flex items-center gap-2 text-xs">
@@ -372,32 +377,55 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                   <p v-if="fact" class="mt-1 text-center text-xs text-surface-400">{{ fact }}</p>
                 </div>
 
-                <table v-if="played" class="w-full text-sm tabular-nums">
+                <!-- While the quarters load, one spinner stands in for them, centered on the card like the other
+                     cards' spinners: fixed columns, the team's and the total's equally wide -->
+                <table
+                  v-if="played || statsLoading"
+                  class="w-full text-sm tabular-nums"
+                  :class="{ 'table-fixed': statsLoading }"
+                >
                   <thead>
                     <tr :class="labelClass">
-                      <th class="py-1 text-left font-semibold"></th>
                       <th
-                        v-for="p in periodLabels"
-                        :key="p"
-                        class="w-10 py-1 text-right font-semibold"
-                      >
-                        {{ p }}
-                      </th>
+                        class="py-1 text-left font-semibold"
+                        :class="{ 'w-12': statsLoading }"
+                      ></th>
+                      <th v-if="statsLoading"></th>
+                      <template v-else>
+                        <th
+                          v-for="p in periodLabels"
+                          :key="p"
+                          class="w-10 py-1 text-right font-semibold"
+                        >
+                          {{ p }}
+                        </th>
+                      </template>
                       <th class="w-12 py-1 text-right font-semibold">T</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="s in sides" :key="s.side" :class="{ 'text-surface-500': s.lost }">
+                    <tr
+                      v-for="(s, row) in sides"
+                      :key="s.side"
+                      :class="{ 'text-surface-500': s.lost }"
+                    >
                       <td class="py-1">
                         <span class="font-bold">{{ s.tricode }}</span>
                       </td>
-                      <td
-                        v-for="(p, i) in periodLabels"
-                        :key="p"
-                        class="py-1 text-right text-surface-400"
-                      >
-                        {{ s.box?.periods[i]?.score ?? '—' }}
-                      </td>
+                      <template v-if="statsLoading">
+                        <td v-if="row === 0" rowspan="2" class="leading-none">
+                          <LoadingSpinner label="Loading quarter scores" compact />
+                        </td>
+                      </template>
+                      <template v-else>
+                        <td
+                          v-for="(p, i) in periodLabels"
+                          :key="p"
+                          class="py-1 text-right text-surface-400"
+                        >
+                          {{ s.box?.periods[i]?.score ?? '—' }}
+                        </td>
+                      </template>
                       <td class="py-1 text-right font-bold">{{ s.score }}</td>
                     </tr>
                   </tbody>
@@ -419,12 +447,13 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
           </Card>
 
           <!-- Team stats, side by side -->
-          <Card v-if="played" :class="cardClass" :pt="cardPt">
+          <Card v-if="played || statsLoading" :class="cardClass" :pt="cardPt">
             <template #header>
               <CardHeader icon="pi pi-table" title="Team stats" />
             </template>
             <template #content>
-              <table class="mt-2 w-full text-sm tabular-nums">
+              <LoadingSpinner v-if="!played" label="Loading team stats" />
+              <table v-else class="mt-2 w-full text-sm tabular-nums">
                 <thead>
                   <tr :class="labelClass">
                     <th class="px-4 py-1 text-left font-semibold">{{ sides[0]?.tricode }}</th>
@@ -494,7 +523,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
         </p>
 
         <!-- Each team's players -->
-        <template v-if="played">
+        <template v-if="played || statsLoading">
           <Card v-for="s in sides" :key="s.side" :class="cardClass" :pt="cardPt">
             <template #header>
               <CardHeader>
@@ -518,6 +547,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                 :players="s.box.players"
                 :team-stats="s.box.stats"
               />
+              <LoadingSpinner v-else :label="`Loading ${s.name} box score`" />
             </template>
           </Card>
         </template>

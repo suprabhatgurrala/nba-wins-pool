@@ -8,6 +8,25 @@ import PoolHomeView from '../views/PoolHomeView.vue'
 import ParticipantHistoryView from '../views/ParticipantHistoryView.vue'
 import type { Design } from '@/v2/utils/prefs'
 
+/** The redesign's pages, each downloaded on its own. */
+const pages = {
+  OverviewView: () => import('@/v2/views/OverviewView.vue'),
+  GamesView: () => import('@/v2/views/GamesView.vue'),
+  GameView: () => import('@/v2/views/GameView.vue'),
+  StatsView: () => import('@/v2/views/StatsView.vue'),
+  PoolView: () => import('@/v2/views/PoolView.vue'),
+  RosterView: () => import('@/v2/views/RosterView.vue'),
+}
+/** The game page downloads with the shell, so on a slow connection a tapped game still opens at once. */
+const PoolShell = () =>
+  Promise.all([import('@/v2/views/PoolShell.vue'), pages.GameView()]).then(([shell]) => shell)
+
+/** Download the redesign's pages ahead of time, so its tabs open at once. */
+export function preloadPoolPages() {
+  // One that fails is downloaded again when it's opened
+  for (const load of [PoolShell, ...Object.values(pages)]) load().catch(() => {})
+}
+
 export function poolRoutes(design: Design): RouteRecordRaw[] {
   if (design === 'classic') {
     return [
@@ -49,38 +68,38 @@ export function poolRoutes(design: Design): RouteRecordRaw[] {
     {
       path: '/pools/:slug',
       meta: { keepScrollOnQuery: true },
-      component: () => import('@/v2/views/PoolShell.vue'),
+      component: PoolShell,
       children: [
         {
           path: '',
           name: 'v2-pool-overview',
-          component: () => import('@/v2/views/OverviewView.vue'),
+          component: pages.OverviewView,
         },
         {
           path: 'games',
           name: 'v2-pool-games',
-          component: () => import('@/v2/views/GamesView.vue'),
+          component: pages.GamesView,
         },
         {
           path: 'games/:gameId',
           name: 'v2-pool-game',
-          component: () => import('@/v2/views/GameView.vue'),
+          component: pages.GameView,
         },
         {
           path: 'stats',
           name: 'v2-pool-stats',
-          component: () => import('@/v2/views/StatsView.vue'),
+          component: pages.StatsView,
         },
         // Pool brings together the rosters and the pool's history across seasons
         {
           path: 'pool',
           name: 'v2-pool-pool',
-          component: () => import('@/v2/views/PoolView.vue'),
+          component: pages.PoolView,
         },
         {
           path: 'participant/:name',
           name: 'v2-pool-roster',
-          component: () => import('@/v2/views/RosterView.vue'),
+          component: pages.RosterView,
         },
       ],
     },
