@@ -21,8 +21,8 @@ export function useAuctionBidding() {
         }),
       })
       if (!res.ok) {
-        const text = await res.text().catch(() => '')
-        throw new Error(text || `Bid failed with status ${res.status}`)
+        const data = await res.json().catch(() => null)
+        throw new Error(data?.detail || `Bid failed with status ${res.status}`)
       }
       return await res.json().catch(() => ({}))
     } catch (e: any) {
