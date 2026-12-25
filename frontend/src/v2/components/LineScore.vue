@@ -50,7 +50,7 @@ const periodLabels = computed(() =>
         </td>
         <template v-if="loading">
           <td v-if="row === 0" rowspan="2" class="leading-none">
-            <LoadingSpinner label="Loading quarter scores" compact />
+            <LoadingSpinner size="sm" label="Loading quarter scores" />
           </td>
         </template>
         <template v-else>

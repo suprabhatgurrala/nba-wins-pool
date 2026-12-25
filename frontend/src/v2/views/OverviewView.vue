@@ -10,6 +10,7 @@ import TimeAgo from '@/components/common/TimeAgo.vue'
 import CardHeader from '@/v2/components/CardHeader.vue'
 import ChangesIcon from '@/v2/components/ChangesIcon.vue'
 import GamesStrip from '@/v2/components/GamesStrip.vue'
+import LoadingSpinner from '@/v2/components/LoadingSpinner.vue'
 import OverviewLeaderboard from '@/v2/components/OverviewLeaderboard.vue'
 import RangePicker from '@/v2/components/RangePicker.vue'
 import WinProbabilityCard from '@/v2/components/WinProbabilityCard.vue'
@@ -78,10 +79,7 @@ const now = useNow({ interval: 10_000 })
   <AdaptiveWidth max="72rem" class="flex flex-col gap-4 px-4 pb-8">
     <p v-if="liveError" class="text-sm text-red-500">⚠️ {{ liveError }}</p>
 
-    <div v-else-if="!liveLoaded" class="py-8 text-center text-surface-400">
-      <i class="pi pi-spinner pi-spin text-3xl mb-2"></i>
-      <p class="text-sm">Loading…</p>
-    </div>
+    <LoadingSpinner v-else-if="!liveLoaded" size="lg" label="Loading overview" text="Loading…" />
 
     <template v-else>
       <!-- Today's games -->

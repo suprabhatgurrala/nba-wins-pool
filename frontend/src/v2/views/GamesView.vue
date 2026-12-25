@@ -195,7 +195,7 @@ const stepClass =
       </template>
       <template #content>
         <p v-if="error" class="p-4 text-sm text-red-500">⚠️ {{ error }}</p>
-        <LoadingSpinner v-else-if="loading" label="Loading games" />
+        <LoadingSpinner v-else-if="loading" label="Loading games" text="Loading…" />
         <div v-else-if="!games.length" class="px-4 py-10 text-center">
           <p class="text-sm font-semibold">No games on {{ dayLabel }}</p>
           <p class="mt-1 text-xs text-surface-400">Use the arrows to jump to the next game day.</p>

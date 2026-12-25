@@ -11,6 +11,7 @@ import { CHART_RANGES, formatWinPct, rangeSpan, currentWinProbabilities } from '
 import { useChartRange, usePoolContext } from '@/v2/composables/usePoolContext'
 import { useExperiment } from '@/v2/composables/useExperiment'
 import CardHeader from './CardHeader.vue'
+import LoadingSpinner from './LoadingSpinner.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
 import TimelineChart, { type ChartLine } from './TimelineChart.vue'
@@ -71,9 +72,7 @@ const chips = computed(() =>
     </CardHeader>
 
     <p v-if="error" class="p-4 text-sm text-red-500">⚠️ {{ error }}</p>
-    <div v-else-if="loading" class="py-8 text-center text-surface-400">
-      <i class="pi pi-spinner pi-spin text-3xl"></i>
-    </div>
+    <LoadingSpinner v-else-if="loading" label="Loading win probability" />
     <div v-else-if="history?.timestamps.length" class="flex flex-col gap-3 px-3 pt-2 pb-4">
       <TimelineChart
         :lines="lines"

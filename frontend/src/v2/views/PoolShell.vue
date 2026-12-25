@@ -206,7 +206,7 @@ async function share() {
       </RouterLink>
     </nav>
 
-    <LoadingSpinner v-if="slow" label="Loading page" />
+    <LoadingSpinner v-if="slow" size="lg" label="Loading page" text="Loading…" />
     <RouterView v-else />
 
     <PoolMenu v-model:visible="showDrawer" />

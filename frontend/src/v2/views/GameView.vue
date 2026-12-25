@@ -244,9 +244,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
       </a>
     </div>
 
-    <div v-if="waiting" class="py-8 text-center text-surface-400">
-      <i class="pi pi-spinner pi-spin text-3xl"></i>
-    </div>
+    <LoadingSpinner v-if="waiting" size="lg" label="Loading game" text="Loading…" />
     <Card v-else-if="!game" :class="cardClass" :pt="cardPt">
       <template #content>
         <div class="p-8 text-center">

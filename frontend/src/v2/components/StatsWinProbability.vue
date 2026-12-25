@@ -23,6 +23,7 @@ import { useChartView } from '@/v2/composables/useChartView'
 import { useExperiment } from '@/v2/composables/useExperiment'
 import { AREA, LINES, PIE } from '@/v2/utils/icons'
 import CardHeader from './CardHeader.vue'
+import LoadingSpinner from './LoadingSpinner.vue'
 import RangePicker from './RangePicker.vue'
 import RosterChips from './RosterChips.vue'
 import SegmentedControl from './SegmentedControl.vue'
@@ -182,9 +183,7 @@ const chips = computed(() =>
     </CardHeader>
 
     <p v-if="error" class="p-4 text-sm text-red-500">⚠️ {{ error }}</p>
-    <div v-else-if="loading && !history && !finished" class="py-8 text-center text-surface-400">
-      <i class="pi pi-spinner pi-spin text-3xl"></i>
-    </div>
+    <LoadingSpinner v-else-if="loading && !history && !finished" label="Loading win probability" />
 
     <!-- Pie: now, with the change over the range in the legend -->
     <!-- A tap off the slices and chips clears the selection -->

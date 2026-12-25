@@ -11,6 +11,7 @@ import Card from 'primevue/card'
 import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
 import BackLink from '@/v2/components/BackLink.vue'
 import CardHeader from '@/v2/components/CardHeader.vue'
+import LoadingSpinner from '@/v2/components/LoadingSpinner.vue'
 import TrophyIcon from '@/v2/components/TrophyIcon.vue'
 import { nickname } from '@/v2/utils/gameCards'
 import { rankedRosters } from '@/v2/utils/insights'
@@ -111,9 +112,12 @@ const tileLabel = 'text-[11px] font-semibold text-surface-400'
 
       <div class="flex min-w-0 flex-col gap-4">
         <p v-if="error" class="text-sm text-red-500">⚠️ {{ error }}</p>
-        <div v-else-if="loading && !career" class="py-8 text-center text-surface-400">
-          <i class="pi pi-spinner pi-spin text-3xl"></i>
-        </div>
+        <LoadingSpinner
+          v-else-if="loading && !career"
+          size="lg"
+          label="Loading roster"
+          text="Loading…"
+        />
         <p v-else-if="!career && !row" class="py-8 text-center text-sm text-surface-400">
           No roster called {{ name }} in this pool.
         </p>
