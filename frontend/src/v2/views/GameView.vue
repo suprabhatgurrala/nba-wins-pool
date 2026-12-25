@@ -22,7 +22,9 @@ import BoxScoreTable from '@/v2/components/BoxScoreTable.vue'
 import CardHeader from '@/v2/components/CardHeader.vue'
 import DayGamesList from '@/v2/components/DayGamesList.vue'
 import LineScore from '@/v2/components/LineScore.vue'
+import LiveScore from '@/v2/components/LiveScore.vue'
 import LoadingSpinner from '@/v2/components/LoadingSpinner.vue'
+import RollingText from '@/v2/components/RollingText.vue'
 import VenueLine from '@/v2/components/VenueLine.vue'
 import { useBoxScore } from '@/v2/composables/useBoxScore'
 import type { BoxScoreTeamStats } from '@/types/boxScore'
@@ -282,7 +284,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                     :class="statusChipClass(game)"
                   >
                     <LiveDot v-if="live" :size="6" color="var(--p-green-400)" />
-                    {{ statusLabel(game, { zone: true }) }}
+                    <RollingText :key="game.game_id" :text="statusLabel(game, { zone: true })" />
                   </span>
                   <!-- The top-right corner: NBA's round (Cup stage, playoff round and game) -->
                   <span v-if="round" class="ml-auto min-w-0 truncate text-right text-surface-400">{{
@@ -326,13 +328,19 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                     class="order-2 flex items-center gap-1 text-2xl font-extrabold tabular-nums sm:gap-2 sm:text-5xl lg:text-4xl"
                   >
                     <template v-if="game.status !== 1">
-                      <span :class="{ 'text-surface-500': sides[0]?.lost }">{{
-                        sides[0]?.score
-                      }}</span>
+                      <LiveScore
+                        v-if="sides[0]?.score != null"
+                        :key="`${game.game_id}-away`"
+                        :score="sides[0].score"
+                        :class="{ 'text-surface-500': sides[0].lost }"
+                      />
                       <span class="text-xl text-surface-500 sm:text-2xl">–</span>
-                      <span :class="{ 'text-surface-500': sides[1]?.lost }">{{
-                        sides[1]?.score
-                      }}</span>
+                      <LiveScore
+                        v-if="sides[1]?.score != null"
+                        :key="`${game.game_id}-home`"
+                        :score="sides[1].score"
+                        :class="{ 'text-surface-500': sides[1].lost }"
+                      />
                     </template>
                     <span v-else class="text-lg font-semibold text-surface-500">vs</span>
                   </div>

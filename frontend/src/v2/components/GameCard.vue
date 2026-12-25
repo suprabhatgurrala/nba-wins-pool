@@ -8,6 +8,8 @@ import { tileArrow, tileLinkHover } from '@/v2/utils/ui'
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import LiveDot from '@/components/common/LiveDot.vue'
+import LiveScore from '@/v2/components/LiveScore.vue'
+import RollingText from '@/v2/components/RollingText.vue'
 import VenueLine from '@/v2/components/VenueLine.vue'
 import { useTeamColors } from '@/composables/useTeamColors'
 import type { TodayGame } from '@/types/leaderboard'
@@ -92,7 +94,7 @@ const network = computed(() => props.game.national_broadcaster_logos?.[0] ?? nul
         :class="statusChipClass(game)"
       >
         <LiveDot v-if="live" :size="6" color="var(--p-green-400)" />
-        {{ statusLabel(game, { zone: true }) }}
+        <RollingText :text="statusLabel(game, { zone: true })" />
       </span>
       <!-- The whole card is the link; the arrow just says so -->
       <i
@@ -151,12 +153,11 @@ const network = computed(() => props.game.national_broadcaster_logos?.[0] ?? nul
           >{{ pct(team.pct) }}</span
         >
       </div>
-      <span
+      <LiveScore
         v-if="game.status !== 1 && team.score != null"
-        class="w-10 shrink-0 text-right text-xl font-bold tabular-nums"
-      >
-        {{ team.score }}
-      </span>
+        :score="team.score"
+        class="w-10 shrink-0 text-right text-xl font-bold"
+      />
     </div>
 
     <footer class="mt-auto flex flex-col gap-0.5 text-xs">

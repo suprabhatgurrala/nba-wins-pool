@@ -9,12 +9,13 @@ import { useTeamColors } from '@/composables/useTeamColors'
 import type { RosterRow, TeamRow, TodayGame } from '@/types/leaderboard'
 import { gameFacts } from '@/v2/utils/gameFacts'
 import AppIcon from './AppIcon.vue'
-import ShowIfFits from './ShowIfFits.vue'
+import LiveScore from './LiveScore.vue'
+import OddsLine from './OddsLine.vue'
+import RollingText from './RollingText.vue'
 import VenueLine from './VenueLine.vue'
 import {
   hasOdds,
   isPinned,
-  roundLabel,
   shortLabel,
   sortGames,
   statusLabel,
@@ -172,7 +173,7 @@ function sides(game: TodayGame) {
             :class="game.status === 2 ? 'text-green-400' : 'text-surface-400'"
           >
             <LiveDot v-if="game.status === 2" :size="6" color="var(--p-green-400)" />
-            {{ statusLabel(game) }}
+            <RollingText :text="statusLabel(game)" />
           </span>
           <img
             v-for="logo in (game.national_broadcaster_logos ?? []).slice(0, 1)"
@@ -223,12 +224,11 @@ function sides(game: TodayGame) {
               {{ team.owner ?? '—' }}
             </span>
           </span>
-          <span
+          <LiveScore
             v-if="game.status !== 1 && team.score != null"
-            class="text-xl font-bold tabular-nums"
-          >
-            {{ team.score }}
-          </span>
+            :score="team.score"
+            class="text-xl font-bold"
+          />
         </div>
 
         <!--
@@ -258,24 +258,7 @@ function sides(game: TodayGame) {
             :class="{ 'bg-surface-700': !winnerColor(game) }"
             :style="winnerColor(game) ? { background: winnerColor(game)! } : undefined"
           ></div>
-          <div
-            v-if="hasOdds(game)"
-            class="flex justify-between text-[10px] tabular-nums text-surface-400"
-          >
-            <span>{{ pct(game.away_win_pct) }}</span>
-            <!-- With odds, NBA's label sits between the two chances -->
-            <span
-              v-if="shortLabel(game)"
-              class="min-w-0 truncate px-1 text-center"
-              :title="roundLabel(game)"
-              >{{ shortLabel(game) }}</span
-            >
-            <!-- Otherwise the pool fact, only when it fits whole -->
-            <ShowIfFits v-else-if="contextLine(game)" class="px-1">{{
-              contextLine(game)
-            }}</ShowIfFits>
-            <span>{{ pct(game.home_win_pct) }}</span>
-          </div>
+          <OddsLine v-if="hasOdds(game)" :game="game" :fact="facts.get(game.game_id)" />
           <p
             v-else-if="contextLine(game)"
             class="truncate text-[10px] text-surface-400"
