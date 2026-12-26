@@ -4,6 +4,7 @@ import {
   archiveSeasons,
   careers,
   champions,
+  isFirstSeason,
   ordinal,
   poolColors,
   records,
@@ -124,6 +125,12 @@ describe('archive', () => {
     expect(seasons.map((s) => s.season)).toEqual(['2025-26', '2024-25'])
     expect(seasons[1]!.standings.map((p) => p.name)).toEqual(['A', 'B'])
     expect(seasons[1]!.teamsEach).toBe(2)
+  })
+
+  test('a first season is one with no finished season', () => {
+    expect(isFirstSeason(seasons)).toBe(false)
+    expect(isFirstSeason(seasons.filter((s) => s.inProgress))).toBe(true)
+    expect(isFirstSeason([])).toBe(true)
   })
 
   test('champions skip the season in progress', () => {

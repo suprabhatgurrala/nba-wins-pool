@@ -2,11 +2,13 @@
 /**
  * A champion's banner, as in the redesign's assets: a gold pennant with a trophy, the name and the
  * season. Every banner is the same gold; rosters have no colors of their own outside charts.
- * Drawn here rather than shipped as one SVG per name.
+ * Drawn here rather than shipped as one SVG per name. Without a name it's a season still to be won: a
+ * dashed outline and a faded trophy.
  */
 import TrophyIcon from './TrophyIcon.vue'
 
-withDefaults(defineProps<{ name: string; season: string; width?: number }>(), {
+withDefaults(defineProps<{ name?: string; season: string; width?: number }>(), {
+  name: undefined,
   width: 66,
 })
 
@@ -38,12 +40,18 @@ const color = '#f59e0b'
         fill="none"
         :stroke="color"
         stroke-width="1.5"
+        :stroke-dasharray="name ? undefined : '4 3'"
         vector-effect="non-scaling-stroke"
       />
     </svg>
-    <TrophyIcon :place="1" :size="`${Math.round(width * 0.38)}px`" class="relative" />
+    <TrophyIcon
+      :place="1"
+      :size="`${Math.round(width * 0.38)}px`"
+      class="relative"
+      :class="{ 'opacity-40 grayscale': !name }"
+    />
     <p class="relative w-full truncate text-[11px] leading-tight font-bold text-surface-0">
-      {{ name }}
+      {{ name ?? 'TBD' }}
     </p>
     <p class="relative text-[10px] leading-tight font-semibold text-surface-0 tabular-nums">
       {{ season }}

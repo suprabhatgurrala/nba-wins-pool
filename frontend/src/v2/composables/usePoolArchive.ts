@@ -5,7 +5,7 @@
  */
 import { computed, ref, watch, type Ref } from 'vue'
 import type { ParticipantHistory, PoolHistory } from '@/types/poolHistory'
-import { archiveSeasons, careers, champions, records } from '@/v2/utils/poolArchive'
+import { archiveSeasons, careers, champions, isFirstSeason, records } from '@/v2/utils/poolArchive'
 
 interface Loaded {
   history: PoolHistory
@@ -86,6 +86,7 @@ export function usePoolArchive(slug: Ref<string>) {
     error,
     loading,
     seasons,
+    firstSeason: computed(() => !!data.value && isFirstSeason(seasons.value)),
     champions: computed(() => (data.value ? champions(data.value.history) : [])),
     careers: computed(() => (data.value ? careers(data.value.history) : [])),
     records: computed(() => (data.value ? records(seasons.value, data.value.rosters) : [])),

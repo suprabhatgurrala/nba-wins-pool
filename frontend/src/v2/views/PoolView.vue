@@ -2,7 +2,8 @@
 /**
  * v2 Pool: the people and the history. Champions banners, this season's rosters (each opens its
  * roster page), highlights (records), every season's top three and the career table. Phones stack the cards;
- * wide screens put history on the left and highlights and careers on the right.
+ * wide screens put history on the left and highlights and careers on the right. Until the pool's first
+ * season ends, an empty banner and a plain roster list stand in for the history.
  */
 import {
   cardClass,
@@ -20,6 +21,7 @@ import AppIcon from '@/v2/components/AppIcon.vue'
 import CardHeader from '@/v2/components/CardHeader.vue'
 import ChampionBanner from '@/v2/components/ChampionBanner.vue'
 import LoadingSpinner from '@/v2/components/LoadingSpinner.vue'
+import PoolRostersCard from '@/v2/components/PoolRostersCard.vue'
 import SortHeader from '@/v2/components/SortHeader.vue'
 import TrophyIcon from '@/v2/components/TrophyIcon.vue'
 import { podium, poolColors, type Career } from '@/v2/utils/poolArchive'
@@ -31,7 +33,17 @@ import { useSort } from '@/v2/composables/useSort'
 
 const { slug, season, links, rosterNames } = usePoolContext()
 const archive = usePoolArchive(slug)
-const { champions, seasons, careers, records, error, loading, normalized, baselineTeams } = archive
+const {
+  champions,
+  seasons,
+  firstSeason,
+  careers,
+  records,
+  error,
+  loading,
+  normalized,
+  baselineTeams,
+} = archive
 
 const colors = computed(() =>
   poolColors(
@@ -88,7 +100,7 @@ const sortedCareers = computed(() => {
            banners and the season list need less room than the highlights and careers table. On phones the columns dissolve
            (contents) and `order` stacks the cards: Champions, Careers, Highlights, Seasons -->
       <Card
-        v-if="champions.length"
+        v-if="champions.length || firstSeason"
         class="order-1 min-w-0 overflow-hidden lg:order-none lg:self-stretch rounded-xl border-2 border-amber-700/70"
         :pt="{ body: 'p-0', root: 'bg-amber-950/20' }"
       >
@@ -97,7 +109,19 @@ const sortedCareers = computed(() => {
             <TrophyIcon :place="1" size="1.1rem" />
             <p class="text-sm font-semibold text-amber-400">Champions</p>
           </div>
-          <div class="flex items-start gap-2 overflow-x-auto px-4 pb-4 [scrollbar-width:none]">
+          <div v-if="firstSeason" class="flex items-center gap-4 px-4 pb-4">
+            <ChampionBanner :season="season" :width="84" />
+            <div class="min-w-0">
+              <p class="font-semibold">No champion yet</p>
+              <p class="mt-0.5 text-sm text-surface-400">
+                The first banner goes up when the {{ season }} season ends.
+              </p>
+            </div>
+          </div>
+          <div
+            v-else
+            class="flex items-start gap-2 overflow-x-auto px-4 pb-4 [scrollbar-width:none]"
+          >
             <RouterLink
               v-for="c in champions"
               :key="`${c.season}-${c.name}`"
@@ -170,10 +194,12 @@ const sortedCareers = computed(() => {
         </template>
       </Card>
 
+      <PoolRostersCard v-if="firstSeason" class="order-2 min-w-0 lg:order-none" />
+
       <!-- Left on wide screens: seasons -->
       <div class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
         <!-- Seasons, each with its top three -->
-        <Card v-if="seasons.length" :class="[cardClass, 'order-5 min-w-0']" :pt="cardPt">
+        <Card v-if="!firstSeason" :class="[cardClass, 'order-5 min-w-0']" :pt="cardPt">
           <template #header>
             <CardHeader icon="pi pi-history" title="Seasons" />
           </template>
@@ -242,7 +268,7 @@ const sortedCareers = computed(() => {
 
       <!-- Right on wide screens: careers -->
       <div class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
-        <Card v-if="careers.length" :class="[cardClass, 'order-2 min-w-0']" :pt="cardPt">
+        <Card v-if="!firstSeason" :class="[cardClass, 'order-2 min-w-0']" :pt="cardPt">
           <template #header>
             <CardHeader icon="pi pi-id-card" title="Careers" />
           </template>
