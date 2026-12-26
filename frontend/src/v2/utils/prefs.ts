@@ -23,6 +23,12 @@ export const starredSlugs = useLocalStorage<string[]>(`${KEY}.starredPools`, [])
 /** The home pool, by slug: opening the site lands here. Only a starred pool can be home. */
 export const homePoolSlug = useLocalStorage<string | null>(`${KEY}.homePool`, null)
 
+/** The home pool's name as last seen on the landing page, so its link there can show it at once. */
+export const homePoolName = useLocalStorage<{ slug: string; name: string }>(`${KEY}.homePoolName`, {
+  slug: '',
+  name: '',
+})
+
 /**
  * View toggles, one stored object for all pages. Add a toggle here with its default; a browser that
  * saved the object before the toggle existed gets the default.
