@@ -8,6 +8,7 @@ import DocsArticleView from '../views/DocsArticleView.vue'
 import { docsArticles } from '@/docs/registry'
 import { homePoolSlug, readDesign } from '@/v2/utils/prefs'
 import { poolRoutes, preloadPoolPages } from './poolRoutes'
+import { reloadIfStale } from './staleTab'
 
 // The pool pages answer the same addresses in both designs; this browser's choice picks which
 const design = readDesign()
@@ -77,8 +78,9 @@ router.afterEach((to) => {
   document.title = typeof title === 'string' ? `${title} | NBA Wins Pool` : 'NBA Wins Pool'
 })
 
-// Global error handler: redirect to 404 on unexpected navigation errors (e.g., chunk load failures)
-router.onError((err) => {
+// Global error handler: reload into the page if its download failed, else redirect to 404
+router.onError((err, to) => {
+  if (reloadIfStale(err, to.fullPath)) return
   if (router.currentRoute.value.name !== 'not-found') {
     console.error('Router error:', err)
     router.replace({ name: 'not-found' }).catch(() => {})
