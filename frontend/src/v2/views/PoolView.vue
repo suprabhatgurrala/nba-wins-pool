@@ -199,7 +199,7 @@ const sortedCareers = computed(() => {
       <!-- Left on wide screens: seasons -->
       <div class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
         <!-- Seasons, each with its top three -->
-        <Card v-if="!firstSeason" :class="[cardClass, 'order-5 min-w-0']" :pt="cardPt">
+        <Card v-if="seasons.length" :class="[cardClass, 'order-5 min-w-0']" :pt="cardPt">
           <template #header>
             <CardHeader icon="pi pi-history" title="Seasons" />
           </template>

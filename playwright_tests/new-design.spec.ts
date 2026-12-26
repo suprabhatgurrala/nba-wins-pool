@@ -62,8 +62,9 @@ test.describe('New design', () => {
     await page.goto(`/pools/${POOL}/pool?season=${SEASON}`);
     await expect(page.getByText('No champion yet')).toBeVisible();
     await expect(page.getByText('Rosters', { exact: true })).toBeVisible();
+    await expect(page.getByText('Seasons', { exact: true })).toBeVisible();
+    await expect(page.getByText('In progress', { exact: true })).toBeVisible();
     await expect(page.getByText('Careers', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('Seasons', { exact: true })).toHaveCount(0);
   });
 
   test("doesn't offer pinning in a past season", async ({ page }) => {

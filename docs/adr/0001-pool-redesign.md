@@ -107,7 +107,7 @@ Everything is computed from data the pool already loads (`v2/utils/insights.ts`)
   - champion banners;
   - highlights: closest finish, biggest margin, overperformer and biggest bust;
   - every season's top three, and a sortable career table;
-  - until the pool's first season ends, an empty banner and a plain roster list instead.
+  - until the pool's first season ends, an empty banner, a plain roster list and the season in progress instead.
 - **Roster page:**
   - career card with trophies, this season's teams, season history and the roster's best teams;
   - desktop keeps the roster list on the left.
