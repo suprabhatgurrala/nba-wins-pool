@@ -119,6 +119,41 @@ test.describe('New design', () => {
     await expect(tab(page, 'Overview')).toHaveClass(/border-primary/);
   });
 
+  test('reloads into a page whose code a deploy replaced', async ({ page }) => {
+    let deployed = false;
+    await page.route(/StatsView/, (route) =>
+      deployed ? route.continue() : route.fulfill({ status: 404 }),
+    );
+    await page.goto(HOME);
+    await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible();
+
+    page.on('request', (request) => {
+      if (request.isNavigationRequest()) deployed = true;
+    });
+    await tab(page, 'Stats').click();
+    await expect(
+      page.getByText(/^Win (Probability|%)$/).locator('visible=true').first(),
+    ).toBeVisible();
+    await expect(page).toHaveURL(onSeason('/stats'));
+    expect(deployed).toBe(true);
+  });
+
+  test("shows the missing page when reloading doesn't bring a page's code back", async ({ page }) => {
+    await page.route(/StatsView/, (route) => route.fulfill({ status: 404 }));
+    await page.goto(HOME);
+    await expect(page.getByText('Leaderboard', { exact: true })).toBeVisible();
+
+    let loads = 0;
+    page.on('request', (request) => {
+      if (request.isNavigationRequest()) loads++;
+    });
+    await tab(page, 'Stats').click();
+    await expect(page.getByText('Page Not Found')).toBeVisible();
+    expect(loads).toBe(1);
+    expect(errors.filter((e) => !/module/.test(e))).toEqual([]);
+    errors = [];
+  });
+
   test('shows the home pool while the pools list loads', async ({ page }) => {
     await page.addInitScript((slug) => {
       localStorage.setItem('wp.starredPools', JSON.stringify([slug]));

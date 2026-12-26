@@ -77,8 +77,26 @@ router.afterEach((to) => {
   document.title = typeof title === 'string' ? `${title} | NBA Wins Pool` : 'NBA Wins Pool'
 })
 
-// Global error handler: redirect to 404 on unexpected navigation errors (e.g., chunk load failures)
-router.onError((err) => {
+const RELOADED_AT_KEY = 'wp.staleTabReloadedAt'
+const RELOAD_RETRY_MS = 10_000
+const failedDownloads = new WeakSet<Error>()
+window.addEventListener('vite:preloadError', (event) => failedDownloads.add(event.payload))
+
+/** Load `path` from the server, as a deploy deletes the page files an open tab still asks for; false if that was just tried. */
+function reloadInto(path: string): boolean {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(RELOADED_AT_KEY)) < RELOAD_RETRY_MS) return false
+    sessionStorage.setItem(RELOADED_AT_KEY, String(Date.now()))
+  } catch {
+    return false
+  }
+  window.location.assign(path)
+  return true
+}
+
+// Global error handler: reload into the page if its download failed, else redirect to 404
+router.onError((err, to) => {
+  if (failedDownloads.has(err) && reloadInto(to.fullPath)) return
   if (router.currentRoute.value.name !== 'not-found') {
     console.error('Router error:', err)
     router.replace({ name: 'not-found' }).catch(() => {})
