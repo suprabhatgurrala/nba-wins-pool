@@ -53,6 +53,19 @@ test.describe('New design', () => {
     await expect(page.getByText('Careers', { exact: true })).toBeVisible();
   });
 
+  test('shows an empty banner and the rosters until the first season ends', async ({ page }) => {
+    await page.route('**/history', async (route) => {
+      const history = await (await route.fetch()).json();
+      const season = history.seasons.find((s: { season: string }) => s.season === SEASON);
+      await route.fulfill({ json: { ...history, seasons: [{ ...season, in_progress: true }] } });
+    });
+    await page.goto(`/pools/${POOL}/pool?season=${SEASON}`);
+    await expect(page.getByText('No champion yet')).toBeVisible();
+    await expect(page.getByText('Rosters', { exact: true })).toBeVisible();
+    await expect(page.getByText('Careers', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Seasons', { exact: true })).toHaveCount(0);
+  });
+
   test("doesn't offer pinning in a past season", async ({ page }) => {
     await page.goto(HOME);
     await expect(page.getByRole('list', { name: "Today's games" }).getByRole('listitem').first()).toBeVisible();
