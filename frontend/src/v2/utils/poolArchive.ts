@@ -124,6 +124,9 @@ function mode(values: number[]): number | null {
   return [...counts].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]![0]
 }
 
+/** No season has finished yet, so there are no champions, records or careers to show. */
+export const isFirstSeason = (seasons: ArchiveSeason[]) => seasons.every((s) => s.inProgress)
+
 /** Finished seasons' champions, newest first (a tie gives two banners). */
 export function champions(history: PoolHistory): Champion[] {
   return history.seasons
