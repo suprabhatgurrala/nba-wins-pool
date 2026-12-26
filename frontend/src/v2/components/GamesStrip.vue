@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tileBase, tileLinkHover } from '@/v2/utils/ui'
+import { gameLine, tileBase, tileLinkHover } from '@/v2/utils/ui'
 /** Today's games as a row of compact cards: live first, then upcoming, then final. */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useEventListener, useResizeObserver } from '@vueuse/core'
@@ -9,12 +9,13 @@ import { useTeamColors } from '@/composables/useTeamColors'
 import type { RosterRow, TeamRow, TodayGame } from '@/types/leaderboard'
 import { gameFacts } from '@/v2/utils/gameFacts'
 import AppIcon from './AppIcon.vue'
-import ShowIfFits from './ShowIfFits.vue'
+import LiveScore from './LiveScore.vue'
+import OddsLine from './OddsLine.vue'
+import RollingText from './RollingText.vue'
 import VenueLine from './VenueLine.vue'
 import {
   hasOdds,
   isPinned,
-  roundLabel,
   shortLabel,
   sortGames,
   statusLabel,
@@ -29,6 +30,8 @@ const props = defineProps<{
   games: TodayGame[]
   /** The pool, by slug: pins belong to it. */
   pool: string
+  /** Whether games can be pinned: only in the current season, as a past one has no games to follow. */
+  pinnable: boolean
   /** The date the games are for (YYYY-MM-DD); labeled when it isn't today. */
   date: string | null
   /** Where each card links to (its game page). */
@@ -104,7 +107,7 @@ async function onPin(game: TodayGame) {
   stripEl.value?.scrollTo({ left: 0, behavior: 'smooth' })
 }
 
-const sorted = computed(() => sortGames(props.games, { pinsOf: props.pool }))
+const sorted = computed(() => sortGames(props.games, props.pinnable ? { pinsOf: props.pool } : {}))
 watch(sorted, clipCards, { flush: 'post' })
 
 const dateLabel = computed(() => {
@@ -152,11 +155,7 @@ function sides(game: TodayGame) {
         :key="game.game_id"
         role="listitem"
         class="group relative flex w-[calc((100%-0.5rem)/2)] shrink-0 snap-start sm:w-56 flex-col gap-1.5 px-3 py-2 transition-colors sm:[clip-path:inset(0_var(--clip-r,0px)_0_var(--clip-l,0px)_round_0.75rem)]"
-        :class="[
-          tileBase,
-          tileLinkHover,
-          game.status === 2 ? 'border-green-500/50' : 'border-[var(--p-content-border-color)]',
-        ]"
+        :class="[tileBase, tileLinkHover, gameLine(game.status === 2)]"
       >
         <RouterLink
           :to="props.to(game)"
@@ -174,7 +173,7 @@ function sides(game: TodayGame) {
             :class="game.status === 2 ? 'text-green-400' : 'text-surface-400'"
           >
             <LiveDot v-if="game.status === 2" :size="6" color="var(--p-green-400)" />
-            {{ statusLabel(game) }}
+            <RollingText :text="statusLabel(game)" />
           </span>
           <img
             v-for="logo in (game.national_broadcaster_logos ?? []).slice(0, 1)"
@@ -183,13 +182,15 @@ function sides(game: TodayGame) {
             alt=""
             class="ml-auto h-3 w-auto shrink-0"
           />
+          <!-- Shown on hover where the screen can hover; always on touch screens -->
           <button
+            v-if="pinnable"
             type="button"
             class="relative -m-1 shrink-0 rounded p-1 transition-colors"
             :class="
               isPinned(pool, game)
                 ? 'text-primary'
-                : 'text-surface-500 hover:text-surface-0 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100'
+                : 'text-surface-500 hover:text-surface-0 sm:[@media(hover:hover)]:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100'
             "
             :aria-pressed="isPinned(pool, game)"
             :aria-label="`${isPinned(pool, game) ? 'Unpin' : 'Pin'} ${game.away_team_tricode} at ${game.home_team_tricode}`"
@@ -203,8 +204,9 @@ function sides(game: TodayGame) {
           v-for="team in sides(game)"
           :key="team.side"
           class="flex items-center gap-2 sm:min-h-7"
-          :class="{ 'opacity-50': team.lost }"
+          :class="{ 'pointer-events-none opacity-50': team.lost }"
         >
+          <!-- A faded row paints over the card's link, so it lets taps through -->
           <!-- Rows keep a score's height even without one, so every card's bottom line lines up -->
           <!-- Phones: the logo spans two lines, tricode over owner. Wider: one line, smaller logo -->
           <img
@@ -222,12 +224,11 @@ function sides(game: TodayGame) {
               {{ team.owner ?? '—' }}
             </span>
           </span>
-          <span
+          <LiveScore
             v-if="game.status !== 1 && team.score != null"
-            class="text-xl font-bold tabular-nums"
-          >
-            {{ team.score }}
-          </span>
+            :score="team.score"
+            class="text-xl font-bold"
+          />
         </div>
 
         <!--
@@ -257,24 +258,7 @@ function sides(game: TodayGame) {
             :class="{ 'bg-surface-700': !winnerColor(game) }"
             :style="winnerColor(game) ? { background: winnerColor(game)! } : undefined"
           ></div>
-          <div
-            v-if="hasOdds(game)"
-            class="flex justify-between text-[10px] tabular-nums text-surface-400"
-          >
-            <span>{{ pct(game.away_win_pct) }}</span>
-            <!-- With odds, NBA's label sits between the two chances -->
-            <span
-              v-if="shortLabel(game)"
-              class="min-w-0 truncate px-1 text-center"
-              :title="roundLabel(game)"
-              >{{ shortLabel(game) }}</span
-            >
-            <!-- Otherwise the pool fact, only when it fits whole -->
-            <ShowIfFits v-else-if="contextLine(game)" class="px-1">{{
-              contextLine(game)
-            }}</ShowIfFits>
-            <span>{{ pct(game.home_win_pct) }}</span>
-          </div>
+          <OddsLine v-if="hasOdds(game)" :game="game" :fact="facts.get(game.game_id)" />
           <p
             v-else-if="contextLine(game)"
             class="truncate text-[10px] text-surface-400"

@@ -8,7 +8,7 @@
  * games (`?date=`, kept from the Games tab). The box score comes from `/api/games/{id}/boxscore`;
  * before tip-off it only has the injury report, which the page shows instead.
  */
-import { cardClass, cardPt, fillPt, labelClass } from '@/v2/utils/ui'
+import { cardBase, cardClass, cardPt, fillPt, gameLine, labelClass, linkClass } from '@/v2/utils/ui'
 import { shortReason } from '@/v2/utils/injury'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -21,6 +21,10 @@ import { useTodayGames } from '@/composables/useTodayGames'
 import BoxScoreTable from '@/v2/components/BoxScoreTable.vue'
 import CardHeader from '@/v2/components/CardHeader.vue'
 import DayGamesList from '@/v2/components/DayGamesList.vue'
+import LineScore from '@/v2/components/LineScore.vue'
+import LiveScore from '@/v2/components/LiveScore.vue'
+import LoadingSpinner from '@/v2/components/LoadingSpinner.vue'
+import RollingText from '@/v2/components/RollingText.vue'
 import VenueLine from '@/v2/components/VenueLine.vue'
 import { useBoxScore } from '@/v2/composables/useBoxScore'
 import type { BoxScoreTeamStats } from '@/types/boxScore'
@@ -69,6 +73,8 @@ watch(
   [liveLoaded, liveGame, gameDate],
   ([loaded, live, d]) => {
     if (loaded && !live && d && other.gamesDate.value !== d) {
+      // What the Games tab loaded shows while it's refreshed
+      other.showLoadedDay(slug.value, season.value, d)
       other.fetchGamesForDate(slug.value, season.value, d)
     }
   },
@@ -100,6 +106,11 @@ const { box, loading: boxLoading, error: boxError } = useBoxScore(game)
 const played = computed(() =>
   box.value && box.value.status !== 1 && game.value?.status !== 1 ? box.value : null,
 )
+/** The game has started and its box score is on the way: the stats' cards show a spinner until then. */
+const statsLoading = computed(
+  () => !!game.value && game.value.status !== 1 && !box.value && boxLoading.value,
+)
+const showStats = computed(() => !!played.value || statsLoading.value)
 /** Before tip-off: who's ruled out, per team, from the NBA's pregame box score. */
 const injuryReport = computed(() => {
   const b = box.value
@@ -164,13 +175,6 @@ const fact = computed(() => {
 const winnerColor = computed(() => {
   const side = game.value && winnerSide(game.value)
   return side ? colors.value![side] : null
-})
-
-// Line score: every scheduled period, with dashes for ones not played yet
-const periodLabels = computed(() => {
-  const b = box.value
-  if (!b) return []
-  return Array.from({ length: b.period_count }, (_, i) => (i < 4 ? `Q${i + 1}` : `OT${i - 3}`))
 })
 
 /**
@@ -240,18 +244,14 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
       </a>
     </div>
 
-    <div v-if="waiting" class="py-8 text-center text-surface-400">
-      <i class="pi pi-spinner pi-spin text-3xl"></i>
-    </div>
+    <LoadingSpinner v-if="waiting" size="lg" label="Loading game" text="Loading…" />
     <Card v-else-if="!game" :class="cardClass" :pt="cardPt">
       <template #content>
         <div class="p-8 text-center">
           <p class="text-sm font-semibold">Game not found</p>
           <p class="mt-1 text-xs text-surface-400">
             It may be on another day.
-            <RouterLink :to="gamesTab" class="text-primary hover:underline"
-              >Back to games</RouterLink
-            >
+            <RouterLink :to="gamesTab" :class="linkClass">Back to games</RouterLink>
           </p>
         </div>
       </template>
@@ -271,9 +271,9 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
         </template>
       </Card>
       <div class="flex min-w-0 flex-col gap-4 lg:col-start-2">
-        <div class="grid gap-4" :class="{ 'lg:grid-cols-[3fr_2fr]': played }">
+        <div class="grid gap-4" :class="{ 'lg:grid-cols-[3fr_2fr]': showStats }">
           <!-- Score, owners, win chance and the line score -->
-          <Card :class="cardClass" :pt="fillPt">
+          <Card :class="[cardBase, gameLine(live)]" :pt="fillPt">
             <template #content>
               <div class="flex h-full flex-col gap-4 px-3 py-4 sm:px-4">
                 <div class="flex items-center gap-2 text-xs">
@@ -282,7 +282,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                     :class="statusChipClass(game)"
                   >
                     <LiveDot v-if="live" :size="6" color="var(--p-green-400)" />
-                    {{ statusLabel(game, { zone: true }) }}
+                    <RollingText :key="game.game_id" :text="statusLabel(game, { zone: true })" />
                   </span>
                   <!-- The top-right corner: NBA's round (Cup stage, playoff round and game) -->
                   <span v-if="round" class="ml-auto min-w-0 truncate text-right text-surface-400">{{
@@ -326,13 +326,19 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                     class="order-2 flex items-center gap-1 text-2xl font-extrabold tabular-nums sm:gap-2 sm:text-5xl lg:text-4xl"
                   >
                     <template v-if="game.status !== 1">
-                      <span :class="{ 'text-surface-500': sides[0]?.lost }">{{
-                        sides[0]?.score
-                      }}</span>
+                      <LiveScore
+                        v-if="sides[0]?.score != null"
+                        :key="`${game.game_id}-away`"
+                        :score="sides[0].score"
+                        :class="{ 'text-surface-500': sides[0].lost }"
+                      />
                       <span class="text-xl text-surface-500 sm:text-2xl">–</span>
-                      <span :class="{ 'text-surface-500': sides[1]?.lost }">{{
-                        sides[1]?.score
-                      }}</span>
+                      <LiveScore
+                        v-if="sides[1]?.score != null"
+                        :key="`${game.game_id}-home`"
+                        :score="sides[1].score"
+                        :class="{ 'text-surface-500': sides[1].lost }"
+                      />
                     </template>
                     <span v-else class="text-lg font-semibold text-surface-500">vs</span>
                   </div>
@@ -372,36 +378,12 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                   <p v-if="fact" class="mt-1 text-center text-xs text-surface-400">{{ fact }}</p>
                 </div>
 
-                <table v-if="played" class="w-full text-sm tabular-nums">
-                  <thead>
-                    <tr :class="labelClass">
-                      <th class="py-1 text-left font-semibold"></th>
-                      <th
-                        v-for="p in periodLabels"
-                        :key="p"
-                        class="w-10 py-1 text-right font-semibold"
-                      >
-                        {{ p }}
-                      </th>
-                      <th class="w-12 py-1 text-right font-semibold">T</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="s in sides" :key="s.side" :class="{ 'text-surface-500': s.lost }">
-                      <td class="py-1">
-                        <span class="font-bold">{{ s.tricode }}</span>
-                      </td>
-                      <td
-                        v-for="(p, i) in periodLabels"
-                        :key="p"
-                        class="py-1 text-right text-surface-400"
-                      >
-                        {{ s.box?.periods[i]?.score ?? '—' }}
-                      </td>
-                      <td class="py-1 text-right font-bold">{{ s.score }}</td>
-                    </tr>
-                  </tbody>
-                </table>
+                <LineScore
+                  v-if="showStats"
+                  :sides="sides"
+                  :period-count="box?.period_count ?? 0"
+                  :loading="statsLoading"
+                />
 
                 <!-- "Arena · City, ST" on the left and the national network on the right, as on the game
                      cards; desktop puts the officials above it, to fill the space under the line score -->
@@ -419,12 +401,13 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
           </Card>
 
           <!-- Team stats, side by side -->
-          <Card v-if="played" :class="cardClass" :pt="cardPt">
+          <Card v-if="showStats" :class="cardClass" :pt="cardPt">
             <template #header>
               <CardHeader icon="pi pi-table" title="Team stats" />
             </template>
             <template #content>
-              <table class="mt-2 w-full text-sm tabular-nums">
+              <LoadingSpinner v-if="!played" label="Loading team stats" />
+              <table v-else class="mt-2 w-full text-sm tabular-nums">
                 <thead>
                   <tr :class="labelClass">
                     <th class="px-4 py-1 text-left font-semibold">{{ sides[0]?.tricode }}</th>
@@ -494,7 +477,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
         </p>
 
         <!-- Each team's players -->
-        <template v-if="played">
+        <template v-if="showStats">
           <Card v-for="s in sides" :key="s.side" :class="cardClass" :pt="cardPt">
             <template #header>
               <CardHeader>
@@ -518,6 +501,7 @@ const series = computed(() => (game.value ? seriesLine(game.value) : ''))
                 :players="s.box.players"
                 :team-stats="s.box.stats"
               />
+              <LoadingSpinner v-else :label="`Loading ${s.name} box score`" />
             </template>
           </Card>
         </template>

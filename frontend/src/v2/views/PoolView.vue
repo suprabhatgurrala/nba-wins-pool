@@ -19,6 +19,7 @@ import AdaptiveWidth from '@/components/common/AdaptiveWidth.vue'
 import AppIcon from '@/v2/components/AppIcon.vue'
 import CardHeader from '@/v2/components/CardHeader.vue'
 import ChampionBanner from '@/v2/components/ChampionBanner.vue'
+import LoadingSpinner from '@/v2/components/LoadingSpinner.vue'
 import SortHeader from '@/v2/components/SortHeader.vue'
 import TrophyIcon from '@/v2/components/TrophyIcon.vue'
 import { podium, poolColors, type Career } from '@/v2/utils/poolArchive'
@@ -74,10 +75,12 @@ const sortedCareers = computed(() => {
 <template>
   <AdaptiveWidth max="72rem" class="px-4 pb-8">
     <p v-if="error" class="text-sm text-red-500">⚠️ {{ error }}</p>
-    <div v-else-if="loading && !seasons.length" class="py-8 text-center text-surface-400">
-      <i class="pi pi-spinner pi-spin text-3xl mb-2"></i>
-      <p class="text-sm">Loading…</p>
-    </div>
+    <LoadingSpinner
+      v-else-if="loading && !seasons.length"
+      size="lg"
+      label="Loading pool"
+      text="Loading…"
+    />
 
     <div v-else class="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <!-- Wide screens: Champions and Highlights side by side at the same height, then seasons down the

@@ -16,22 +16,27 @@ export function useBoxScore(game: Ref<TodayGame | null>) {
   const error = ref<string | null>(null)
 
   async function load(g: TodayGame) {
+    // On a slow connection another game can be open by the time this one answers
+    const current = () => game.value?.game_id === g.game_id
     if (box.value?.game_id !== g.game_id) box.value = null
     loading.value = !box.value
     try {
       const res = await fetch(`/api/games/${encodeURIComponent(g.game_id)}/boxscore`)
+      if (!current()) return
       if (res.status === 404) {
         box.value = null
         error.value = null
         return
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      box.value = await res.json()
+      const data: BoxScore = await res.json()
+      if (!current()) return
+      box.value = data
       error.value = null
     } catch (e: any) {
-      error.value = e?.message || 'Failed to load the box score'
+      if (current()) error.value = e?.message || 'Failed to load the box score'
     } finally {
-      loading.value = false
+      if (current()) loading.value = false
     }
   }
 

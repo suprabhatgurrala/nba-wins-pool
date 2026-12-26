@@ -6,7 +6,10 @@ export function useSeasonPage() {
   const error = ref<string | null>(null)
   const loading = ref(true)
 
+  let latest = 0
   async function fetchSeasonPage(slug: string, season: string) {
+    // Switching quickly: only the last pool or season asked for is shown
+    const request = ++latest
     loading.value = true
     error.value = null
     try {
@@ -14,12 +17,13 @@ export function useSeasonPage() {
         `/api/pools/slug/${encodeURIComponent(slug)}/seasons/${encodeURIComponent(season)}`,
       )
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      page.value = await res.json()
+      const data: SeasonPage = await res.json()
+      if (request === latest) page.value = data
     } catch (e: any) {
       console.error('Error fetching season:', e)
-      error.value = e?.message || 'Failed to fetch season'
+      if (request === latest) error.value = e?.message || 'Failed to fetch season'
     } finally {
-      loading.value = false
+      if (request === latest) loading.value = false
     }
   }
 

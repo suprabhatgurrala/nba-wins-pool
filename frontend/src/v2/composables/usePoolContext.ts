@@ -74,8 +74,10 @@ function createPoolContext() {
 
   watch(
     [slug, season],
-    ([sl, s]) => {
+    ([sl, s], [prevSlug]) => {
       if (!sl) return
+      // Another pool's details mustn't stand in for this one's (the menu edits what's loaded)
+      if (sl !== prevSlug) page.value = null
       liveLoaded.value = false
       fetchSeasonPage(sl, s)
       loadLive(sl, s)

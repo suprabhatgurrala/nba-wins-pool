@@ -6,6 +6,7 @@
  * with the range's record in small brackets, e.g. 73 [9-5], size the columns to their content, and
  * scroll sideways with the name pinned when the +/- don't fit.
  */
+import { linkClass } from '@/v2/utils/ui'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useElementSize, useEventListener } from '@vueuse/core'
@@ -335,7 +336,8 @@ const hasWinPct = computed(
             <RouterLink
               v-else
               :to="links.roster(data.name)"
-              class="flex w-max items-center gap-1 pl-2 text-xs text-primary hover:underline"
+              class="flex w-max items-center gap-1 pl-2 text-xs"
+              :class="linkClass"
               :aria-label="`${data.name}'s profile`"
             >
               Profile <i class="pi pi-arrow-right text-[8px]!"></i>
@@ -509,6 +511,11 @@ const hasWinPct = computed(
 .narrow :deep(.diff) {
   min-width: 4ch;
   margin-left: 0.15rem;
+}
+/* Row lines in the grey of every other table's */
+:deep(.p-datatable-thead > tr > th),
+:deep(.p-datatable-tbody > tr > td) {
+  border-color: var(--p-content-border-color);
 }
 /* Headers: small, uppercase, semibold and grey, so they read as labels */
 :deep(.p-datatable-thead > tr > th) {

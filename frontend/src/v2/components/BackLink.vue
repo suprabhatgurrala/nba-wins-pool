@@ -5,6 +5,7 @@
  * opened directly, it goes to the parent page (`to`, `label`).
  */
 import { computed } from 'vue'
+import { linkClass } from '@/v2/utils/ui'
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 
 const props = defineProps<{ to: RouteLocationRaw; label: string }>()
@@ -44,7 +45,8 @@ function goBack(e: MouseEvent) {
   <RouterLink v-slot="{ href, navigate }" :to="previous?.href ?? props.to" custom>
     <a
       :href="href"
-      class="inline-flex items-center gap-1 text-primary hover:underline"
+      class="inline-flex items-center gap-1"
+      :class="linkClass"
       @click="previous ? goBack($event) : navigate($event)"
     >
       <i class="pi pi-chevron-left text-xs"></i>{{ previous?.label ?? props.label }}

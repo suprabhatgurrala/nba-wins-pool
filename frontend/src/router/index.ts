@@ -7,7 +7,7 @@ import DocsIndexView from '../views/DocsIndexView.vue'
 import DocsArticleView from '../views/DocsArticleView.vue'
 import { docsArticles } from '@/docs/registry'
 import { homePoolSlug, readDesign } from '@/v2/utils/prefs'
-import { poolRoutes } from './poolRoutes'
+import { poolRoutes, preloadPoolPages } from './poolRoutes'
 
 // The pool pages answer the same addresses in both designs; this browser's choice picks which
 const design = readDesign()
@@ -84,5 +84,13 @@ router.onError((err) => {
     router.replace({ name: 'not-found' }).catch(() => {})
   }
 })
+
+// Once the first page is up and its data has had a head start, fetch the rest of the redesign
+const PRELOAD_DELAY_MS = 1000
+if (design === 'new')
+  router.isReady().then(
+    () => setTimeout(preloadPoolPages, PRELOAD_DELAY_MS),
+    () => {},
+  )
 
 export default router

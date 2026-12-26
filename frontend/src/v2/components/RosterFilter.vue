@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** "Rosters ▾" button: pick which rosters' games to show. None picked means everyone's. */
 import { ref } from 'vue'
-import { chipClass } from '@/v2/utils/ui'
+import { chipClass, linkClass } from '@/v2/utils/ui'
 import Checkbox from 'primevue/checkbox'
 import Popover from 'primevue/popover'
 
@@ -54,7 +54,8 @@ function toggle(name: string) {
       <button
         v-if="selected.length"
         type="button"
-        class="mt-1 border-t border-[var(--p-content-border-color)] pt-2 text-left text-xs text-primary hover:underline"
+        class="mt-1 border-t border-[var(--p-content-border-color)] pt-2 text-left text-xs"
+        :class="linkClass"
         @click="selected = []"
       >
         Show everyone

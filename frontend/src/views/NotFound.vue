@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
 import { useRouter } from 'vue-router'
+import { homePoolSlug, readDesign } from '@/v2/utils/prefs'
 
 const router = useRouter()
 
+/** The home pool in the new design, if there is one (and it isn't the page that was missing); else the pools list. */
 function goHome() {
-  router.replace({ name: 'pools' })
+  const slug = readDesign() === 'new' ? homePoolSlug.value : null
+  const missing = slug === window.history.state?.missingPool
+  router.replace(slug && !missing ? { name: 'pool', params: { slug } } : { name: 'pools' })
 }
 </script>
 

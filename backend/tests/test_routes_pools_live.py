@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from nba_wins_pool.main_backend import app
 from nba_wins_pool.models.pool import Pool
 from nba_wins_pool.repositories.pool_repository import get_pool_repository
+from nba_wins_pool.repositories.pool_season_repository import get_pool_season_repository
 from nba_wins_pool.repositories.roster_slot_repository import get_roster_slot_repository
 from nba_wins_pool.services.leaderboard_service import get_leaderboard_service
 from nba_wins_pool.services.nba_data_service import get_nba_data_service
@@ -18,6 +19,11 @@ CHECKED_AT = datetime(2026, 1, 5, 2, 30, tzinfo=timezone.utc)
 class PoolRepositoryStub:
     async def get_by_slug(self, slug):
         return POOL if slug == POOL.slug else None
+
+
+class PoolSeasonRepositoryStub:
+    async def exists(self, pool_id, season):
+        return pool_id == POOL.id and season == "2025-26"
 
 
 class RosterSlotRepositoryStub:
@@ -57,6 +63,7 @@ def make_client():
 
     def make(drafted=True):
         app.dependency_overrides[get_pool_repository] = PoolRepositoryStub
+        app.dependency_overrides[get_pool_season_repository] = PoolSeasonRepositoryStub
         app.dependency_overrides[get_roster_slot_repository] = lambda: RosterSlotRepositoryStub(drafted)
         app.dependency_overrides[get_leaderboard_service] = lambda: leaderboard
         app.dependency_overrides[get_wins_race_service] = WinsRaceServiceStub
@@ -92,6 +99,14 @@ def test_live_unknown_pool_is_404(make_client):
     client, _ = make_client()
 
     assert client.get("/api/pools/slug/nope/seasons/2025-26/live").status_code == 404
+
+
+@pytest.mark.parametrize("path", ["live", "games?date=2000-01-10"])
+def test_season_the_pool_does_not_have_is_404_without_loading_games(make_client, path):
+    client, leaderboard = make_client()
+
+    assert client.get(f"/api/pools/slug/sg/seasons/1999-00/{path}").status_code == 404
+    assert leaderboard.calls == []
 
 
 def test_games_for_date(make_client):

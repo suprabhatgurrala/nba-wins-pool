@@ -8,6 +8,8 @@ import { tileArrow, tileLinkHover } from '@/v2/utils/ui'
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import LiveDot from '@/components/common/LiveDot.vue'
+import LiveScore from '@/v2/components/LiveScore.vue'
+import RollingText from '@/v2/components/RollingText.vue'
 import VenueLine from '@/v2/components/VenueLine.vue'
 import { useTeamColors } from '@/composables/useTeamColors'
 import type { TodayGame } from '@/types/leaderboard'
@@ -92,7 +94,7 @@ const network = computed(() => props.game.national_broadcaster_logos?.[0] ?? nul
         :class="statusChipClass(game)"
       >
         <LiveDot v-if="live" :size="6" color="var(--p-green-400)" />
-        {{ statusLabel(game, { zone: true }) }}
+        <RollingText :text="statusLabel(game, { zone: true })" />
       </span>
       <!-- The whole card is the link; the arrow just says so -->
       <i
@@ -106,7 +108,7 @@ const network = computed(() => props.game.national_broadcaster_logos?.[0] ?? nul
       v-for="team in sides"
       :key="team.side"
       class="flex items-center gap-2.5"
-      :class="{ 'opacity-50': team.lost }"
+      :class="{ 'pointer-events-none opacity-50': team.lost }"
     >
       <img
         :src="team.logo"
@@ -126,7 +128,7 @@ const network = computed(() => props.game.national_broadcaster_logos?.[0] ?? nul
           <RouterLink
             v-if="team.owner"
             :to="links.roster(team.owner)"
-            class="relative hover:text-surface-0 hover:underline"
+            class="pointer-events-auto relative hover:text-surface-0 hover:underline"
             >{{ team.owner }}</RouterLink
           ><span v-else>—</span>
           <span v-if="team.owner && team.today"> · {{ team.today }}</span>
@@ -136,7 +138,7 @@ const network = computed(() => props.game.national_broadcaster_logos?.[0] ?? nul
         <div class="h-1.5 w-16 overflow-hidden rounded-full bg-surface-700 sm:w-20">
           <div
             class="h-full rounded-full transition-all duration-500"
-            :class="{ 'opacity-40': !team.favourite && game.status !== 1 }"
+            :class="{ 'pointer-events-none opacity-40': !team.favourite && game.status !== 1 }"
             :style="{ width: pct(team.pct), background: team.color }"
           ></div>
         </div>
@@ -151,12 +153,11 @@ const network = computed(() => props.game.national_broadcaster_logos?.[0] ?? nul
           >{{ pct(team.pct) }}</span
         >
       </div>
-      <span
+      <LiveScore
         v-if="game.status !== 1 && team.score != null"
-        class="w-10 shrink-0 text-right text-xl font-bold tabular-nums"
-      >
-        {{ team.score }}
-      </span>
+        :score="team.score"
+        class="w-10 shrink-0 text-right text-xl font-bold"
+      />
     </div>
 
     <footer class="mt-auto flex flex-col gap-0.5 text-xs">
