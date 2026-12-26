@@ -37,7 +37,10 @@ const rosters = computed(() =>
           :to="links.roster(r.name)"
           class="group flex items-center gap-3 border-t border-[var(--p-content-border-color)] px-4 py-2.5 text-sm transition-colors hover:bg-surface-800/50"
         >
-          <span class="min-w-0 flex-1 truncate font-semibold">{{ r.name }}</span>
+          <span class="flex min-w-0 flex-1 items-center gap-0.5 font-semibold">
+            <span class="truncate">{{ r.name }}</span>
+            <i class="pi pi-angle-right text-xs text-surface-500" :class="tileArrow"></i>
+          </span>
           <span class="flex shrink-0 items-center gap-1.5">
             <img
               v-for="t in r.teams"
@@ -48,7 +51,6 @@ const rosters = computed(() =>
               class="size-5 object-contain"
             />
           </span>
-          <i class="pi pi-angle-right text-xs text-surface-500" :class="tileArrow"></i>
         </RouterLink>
       </nav>
     </template>
