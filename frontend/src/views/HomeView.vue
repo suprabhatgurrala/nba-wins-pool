@@ -1,10 +1,28 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
 import CreatePoolDialog from '@/components/pool/CreatePoolDialog.vue'
+import AppIcon from '@/v2/components/AppIcon.vue'
+import { HOME } from '@/v2/utils/icons'
+import { usePool } from '@/composables/usePool'
+import { homePoolName, homePoolSlug, readDesign } from '@/v2/utils/prefs'
 
 const showCreate = ref(false)
+
+// Only the new design has a home pool, so classic browsers never see its link
+const homeSlug = computed(() => (readDesign() === 'new' ? homePoolSlug.value : null))
+const homeLabel = computed(() =>
+  homePoolName.value.slug === homeSlug.value ? homePoolName.value.name : 'home pool',
+)
+
+/** Look up the home pool's name; until it's known the link says "home pool". */
+async function loadHomeName(slug: string) {
+  const { pool, fetchPoolBySlug } = usePool()
+  await fetchPoolBySlug(slug)
+  if (pool.value) homePoolName.value = { slug, name: pool.value.name.trim() }
+}
+if (homeSlug.value) loadHomeName(homeSlug.value)
 
 const steps = [
   {
@@ -69,6 +87,15 @@ const steps = [
                 />
               </RouterLink>
             </div>
+            <RouterLink
+              v-if="homeSlug"
+              :to="{ name: 'pool', params: { slug: homeSlug } }"
+              class="hero-text-shadow mt-1 inline-flex max-w-full items-center gap-2 px-3 py-2 text-sm font-semibold text-primary hover:underline"
+            >
+              <AppIcon :icon="HOME" filled />
+              <span class="truncate">Go to {{ homeLabel }}</span>
+              <i class="pi pi-arrow-right text-xs" aria-hidden="true"></i>
+            </RouterLink>
           </div>
         </div>
       </section>
